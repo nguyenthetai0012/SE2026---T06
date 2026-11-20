@@ -2,7 +2,8 @@
 
 Cần lệnh `mosquitto` trong PATH. Thiếu broker thì bỏ qua với lý do rõ; đặt REQUIRE_MQTT_BROKER=1 (ví dụ trong CI) để
 biến việc thiếu broker thành lỗi. Broker chỉ nghe 127.0.0.1 trên cổng tự chọn, ẩn danh, không lưu đĩa.
-Kịch bản DB dừng giữa chừng chưa tự động hóa (đã chạy tay, xem src/backend/README.md).
+Lỗi DB được tạo bằng khóa bảng devices cộng statement_timeout ngắn của worker (không dừng PostgreSQL); kịch bản
+dừng hẳn PostgreSQL giữa chừng vẫn mới chạy tay (xem src/backend/README.md).
 """
 from __future__ import annotations
 
@@ -148,6 +149,28 @@ def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, 
     assert wait_for(engine, "select count(*) from readings", 0, timeout=1.5) == 0
     worker.start()
     assert wait_for(engine, "select count(*) from readings", 1) == 1
+
+
+def test_live_db_error_is_not_acked_and_broker_redelivers_after_reconnect(worker, broker, engine):
+    # Quyết định 2: lỗi DB -> không ACK, ngắt rồi nối lại sau RETRY_DELAY_SECONDS, broker gửi lại; ghi đúng một lần.
+    # Worker khóa dòng devices (FOR UPDATE); test giữ ACCESS EXCLUSIVE trên devices nên truy vấn của worker vượt
+    # statement_timeout và ném lỗi DB. Log worker in ASCII để parent đọc được trên mọi locale.
+    worker.env.update(DB_STATEMENT_TIMEOUT_MS="300", PYTHONIOENCODING="ascii:backslashreplace")
+    worker.start()
+    m = msg(device="B-01", building="BLD-B", value=2)
+    with engine.connect() as locker:
+        tx = locker.begin()
+        locker.execute(text("LOCK TABLE devices IN ACCESS EXCLUSIVE MODE"))
+        publish(broker, [(topic(m), m, False)])
+        time.sleep(1.5)                             # đủ cho lần xử lý đầu vượt timeout 300 ms
+        tx.rollback()
+    assert wait_for(engine, "select count(*) from readings", 1, timeout=20) == 1
+    time.sleep(1.0)                                 # không có lần ghi thứ hai
+    with engine.connect() as c:
+        assert c.execute(text(f"select count(*) from readings where message_id='{m['message_id']}'")).scalar() == 1
+        assert c.execute(text("select count(*) from readings")).scalar() == 1
+    log = worker.stop()
+    assert "QueryCanceled" in log, log              # lần đầu thật sự lỗi DB, không phải xử lý ngay
 
 
 def test_live_retained_message_rejected_on_subscribe(worker, broker, engine):
