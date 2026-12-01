@@ -5,11 +5,11 @@ import { DevicesPage } from '../../../src/frontend/src/features/devices/DevicesP
 
 const apiUrl = import.meta.env.VITE_TEST_API_URL
 
-if (process.env.CI && !apiUrl) {
-  throw new Error('VITE_TEST_API_URL is required in CI')
+if (!apiUrl) {
+  throw new Error('VITE_TEST_API_URL is required for integration tests')
 }
 
-describe.runIf(Boolean(apiUrl))('Frontend against real Backend and PostgreSQL', () => {
+describe('Frontend against real Backend and PostgreSQL', () => {
   it('renders seeded devices and reads the other API endpoints', async () => {
     const repository = new HttpDashboardRepository(apiUrl)
     render(<DevicesPage repository={repository} initialBuildingId="BLD-A" />)

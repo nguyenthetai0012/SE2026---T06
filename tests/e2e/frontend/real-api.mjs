@@ -17,7 +17,7 @@ async function main() {
       console.error('Page error:', error.message)
     })
     page.on('console', (message) => {
-      if (message.type() === 'error') console.error('Browser console:', message.text())
+      if (message.type() === 'error') console.error('Browser console:', message.text(), message.location())
     })
     page.on('requestfailed', (request) => console.error('Request failed:', request.url(), request.failure()?.errorText))
     page.on('response', (response) => {
@@ -41,9 +41,9 @@ async function main() {
     await page.goto('http://127.0.0.1:5173/devices/A-01/history', { waitUntil: 'domcontentloaded' })
     await page.getByText('Không có dữ liệu', { exact: true }).waitFor()
     await page.goto('http://127.0.0.1:5173/alerts', { waitUntil: 'domcontentloaded' })
-    await page.getByText('Không có dữ liệu', { exact: true }).waitFor()
+    await page.getByText('CẢNH BÁO NGUỒN', { exact: true }).first().waitFor()
     assert.deepEqual(failures, [])
-    process.stdout.write('Chrome loaded API-backed overview, filtered devices, empty history and alerts.\n')
+    process.stdout.write('Chrome loaded API-backed overview, filtered devices, empty history and seeded alerts.\n')
   } catch (error) {
     console.error('Browser test failed:', error)
     if (page) console.error('Visible page:', await page.locator('body').innerText())
