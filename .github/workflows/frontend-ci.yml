@@ -81,6 +81,7 @@ jobs:
           python -m pip install -r requirements.txt
           alembic upgrade head
           python -m app.seed
+          PYTHONPATH=../../tests/integration/backend python -c 'import json, os; from pathlib import Path; from sqlalchemy.orm import Session; from app.db import make_engine; from loader import load_fixture; engine = make_engine(os.environ["DATABASE_URL"]); fixture = json.loads(Path("../../docs/testing/fixtures/mvp-normal.json").read_text(encoding="utf-8")); session = Session(engine); load_fixture(session, fixture); session.close(); engine.dispose()'
           uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 > /tmp/app05-api.log 2>&1 &
           curl --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/api/v1/health/ready
       - name: Install Frontend dependencies
@@ -92,10 +93,10 @@ jobs:
       - name: Check real API mode in Chrome
         working-directory: src/frontend
         run: |
-          npm install --no-save --package-lock=false playwright-core@1.55.1
+          npm install --prefix "$RUNNER_TEMP/app05-playwright" --no-save --package-lock=false playwright-core@1.55.1
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/app05-frontend.log 2>&1 &
           curl --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5173/
-          node ../../tests/e2e/frontend/real-api.mjs
+          PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/app05-playwright" node ../../tests/e2e/frontend/real-api.mjs
       - name: Show Backend log if integration fails
         if: failure()
         run: |

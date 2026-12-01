@@ -1,5 +1,8 @@
 import { createRequire } from 'node:module'
-const require = createRequire(new URL('../../../src/frontend/package.json', import.meta.url))
+import { resolve } from 'node:path'
+const require = createRequire(process.env.PLAYWRIGHT_MODULE_ROOT
+  ? resolve(process.env.PLAYWRIGHT_MODULE_ROOT, 'package.json')
+  : new URL('../../../src/frontend/package.json', import.meta.url))
 const { chromium } = require('playwright-core')
 import assert from 'node:assert/strict'
 
@@ -18,7 +21,10 @@ async function main() {
     })
     page.on('requestfailed', (request) => console.error('Request failed:', request.url(), request.failure()?.errorText))
     page.on('response', (response) => {
-      if (response.status() >= 400) console.error('HTTP error:', response.status(), response.url())
+      if (response.status() >= 400) {
+        console.error('HTTP error:', response.status(), response.url())
+        if (new URL(response.url()).pathname.startsWith('/api/v1/')) failures.push(`API ${response.status()}: ${response.url()}`)
+      }
     })
     await page.goto('http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('summary-BLD-A').waitFor()
