@@ -1,5 +1,7 @@
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from src.simulator.simulator import DEFAULT_REGISTRY, generate, read_registry
@@ -38,6 +40,12 @@ class SimulatorTests(unittest.TestCase):
         invalid = self.batches('invalid', 1)[0]
         self.assertNotIn('value', json.loads(invalid[0][1]))
         self.assertIsInstance(json.loads(invalid[1][1])['value'], str)
+        topic, raw, _ = invalid[3]
+        payload = json.loads(raw)
+        self.assertEqual(topic, f"campus/v1/{payload['building_id']}/{payload['device_id']}/readings")
+        self.assertNotIn(payload['device_id'], {d['device_id'] for d in self.devices})
+        self.assertTrue(any(topic != f"campus/v1/{p['building_id']}/{p['device_id']}/readings"
+                            for topic, raw, _ in invalid[:5] for p in [json.loads(raw)]))
         self.assertGreater(len(invalid[5][1]), 4096)
         late = json.loads(self.batches('late', 1)[0][0][1])
         self.assertEqual(late['event_time'], '2026-10-26T23:01:00Z')
@@ -45,6 +53,23 @@ class SimulatorTests(unittest.TestCase):
         first, second = [json.loads(batch[0][1]) for batch in batches]
         self.assertGreater(first['event_time'], second['event_time'])
         self.assertNotEqual(first['message_id'], second['message_id'])
+
+    def test_unknown_device_avoids_all_registered_ids_including_disabled(self):
+        registry = json.loads(DEFAULT_REGISTRY.read_text(encoding='utf-8'))
+        registry['devices'].append({**registry['devices'][0], 'device_id': 'UNKNOWN', 'enabled': False})
+        registry['devices'].append({**registry['devices'][0], 'device_id': 'UNKNOWN_1', 'enabled': False})
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'registry.json'
+            path.write_text(json.dumps(registry), encoding='utf-8')
+            devices, registered_ids = read_registry(path, include_all_ids=True)
+        self.assertNotIn('UNKNOWN', {d['device_id'] for d in devices})
+        batch = list(generate(devices, 'invalid', 42, self.start, 1,
+                              known_device_ids=registered_ids))[0]
+        topic, raw, _ = batch[3]
+        payload = json.loads(raw)
+        self.assertEqual(payload['device_id'], 'UNKNOWN_2')
+        self.assertNotIn(payload['device_id'], registered_ids)
+        self.assertEqual(topic, f"campus/v1/{payload['building_id']}/{payload['device_id']}/readings")
 
     def test_offline_stops_both_metrics_then_resumes(self):
         batches = self.batches('offline')

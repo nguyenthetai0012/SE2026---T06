@@ -17,7 +17,7 @@ MODES = ("normal", "duplicate", "invalid", "late", "out-of-order", "offline", "l
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 
 
-def read_registry(path):
+def read_registry(path, *, include_all_ids=False):
     registry = json.loads(Path(path).read_text(encoding="utf-8"))
     buildings = {b["building_id"] for b in registry["buildings"]}
     devices = [d for d in registry["devices"] if d["enabled"]]
@@ -30,19 +30,27 @@ def read_registry(path):
         ids.add(d["device_id"])
     if not devices:
         raise ValueError("Registry has no enabled devices")
-    return sorted(devices, key=lambda d: (d["building_id"], d["device_id"]))
+    devices = sorted(devices, key=lambda d: (d["building_id"], d["device_id"]))
+    all_ids = {d["device_id"] for d in registry["devices"]}
+    return (devices, all_ids) if include_all_ids else devices
 
 
 def stamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def generate(devices, mode, seed, start, cycles):
+def generate(devices, mode, seed, start, cycles, *, known_device_ids=None):
     """Yield one list of (topic, bytes, logical-new) per simulated minute."""
     if mode == "offline" and (cycles < 5 or not any(d["device_id"] == "A-02" for d in devices)):
         raise ValueError("offline requires A-02 and at least 5 cycles")
     if mode == "out-of-order" and cycles < 2:
         raise ValueError("out-of-order requires at least 2 cycles")
+    known_ids = set(known_device_ids or ()) | {d["device_id"] for d in devices}
+    unknown_device = "UNKNOWN"
+    suffix = 0
+    while unknown_device in known_ids:
+        suffix += 1
+        unknown_device = f"UNKNOWN_{suffix}"
     order = list(range(cycles))
     if mode == "out-of-order":
         order[0], order[1] = order[1], order[0]
@@ -72,7 +80,8 @@ def generate(devices, mode, seed, start, cycles):
                     elif variant == 2:
                         payload["event_time"] = "not-a-timestamp"
                     elif variant == 3:
-                        payload["device_id"] = "UNKNOWN"
+                        payload["device_id"] = unknown_device
+                        topic = f"campus/v1/{device['building_id']}/{unknown_device}/readings"
                     elif variant == 4:
                         topic = f"campus/v1/WRONG/{device['device_id']}/readings"
                 raw = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode()
@@ -100,7 +109,7 @@ def main(argv=None):
     if not 1 <= args.cycles <= 10000 or not 0 < args.rate <= 10000 or not 1 <= args.port <= 65535:
         parser.error("cycles, rate or port out of range")
     try:
-        devices = read_registry(args.registry)
+        devices, registered_ids = read_registry(args.registry, include_all_ids=True)
         if args.devices is not None:
             if not 1 <= args.devices <= len(devices):
                 raise ValueError("devices must be within the enabled registry size")
@@ -115,7 +124,8 @@ def main(argv=None):
             start = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=args.cycles)
         if start + timedelta(minutes=args.cycles) > datetime.now(timezone.utc):
             raise ValueError("last event cannot be in the future")
-        batches = list(generate(devices, args.mode, args.seed, start, args.cycles))
+        batches = list(generate(devices, args.mode, args.seed, start, args.cycles,
+                                known_device_ids=registered_ids))
     except (ValueError, KeyError, OSError, TypeError) as exc:
         parser.error(str(exc))
     client = None
