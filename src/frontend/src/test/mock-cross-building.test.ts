@@ -35,5 +35,6 @@ describe('AC-12 mock data boundaries', () => {
     expect(alertsA.items[0]).toMatchObject({ deviceId: 'A-01', buildingId: 'BLD-A' })
     expect(alertsB.items).toHaveLength(1)
     expect(alertsB.items[0]).toMatchObject({ deviceId: 'B-01', buildingId: 'BLD-B', messageId: bReading.message_id })
+    await expect(repository.getAlerts({ buildingId: 'BLD-B', deviceId: 'A-01' })).rejects.toMatchObject({ code: 'FILTER_MISMATCH', status: 422 })
   })
 })
