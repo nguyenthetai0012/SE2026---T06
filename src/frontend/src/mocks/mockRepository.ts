@@ -58,6 +58,11 @@ export class MockDashboardRepository implements DashboardRepository {
 
   async getAlerts(query: AlertsQuery): Promise<Page<Alert>> {
     await this.beforeRequest('alerts')
+    const buildingExists = this.fixture.summary.data.some((building) => building.building_id === query.buildingId)
+    const device = this.fixture.devices.data.find((item) => item.device_id === query.deviceId)
+    if (query.buildingId && query.deviceId && buildingExists && device && device.building_id !== query.buildingId) {
+      throw new RepositoryError('Thiết bị không thuộc tòa nhà đã chọn.', 'FILTER_MISMATCH', 'mock-filter-mismatch', 422)
+    }
     const data = this.scenario === 'empty'
       ? []
       : this.fixture.alerts.data.filter((alert) =>
