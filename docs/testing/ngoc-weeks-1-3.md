@@ -2,6 +2,30 @@
 
 Ngày ghi nhận: **05/11/2026**, theo múi giờ Asia/Ho_Chi_Minh. Vai trò: Quality, Security & DevOps.
 
+> Cập nhật 03/12/2026: nội dung bên dưới mô tả **kết quả lịch sử** tại các
+> snapshot được nêu, không phải trạng thái checkout hiện tại. Backend và
+> Frontend đã vào main qua PR #30 và #29. Trên PR #35 commit `882590a`,
+> [QA run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44044222047)
+> chạy migration, seed và API integration trên PostgreSQL: 83 test đạt, không
+> skip, theo review của Tài. Workflow QA ở commit đó chạy Backend trên PR vào
+> main, push main và dispatch; không còn chỉ chạy khi dispatch. Các lệnh
+> snapshot và đường dẫn `/private/tmp` phía dưới là bằng chứng lịch sử, không
+> phải hướng dẫn khuyến nghị hiện tại. Để chạy checkout hiện tại, xem
+> [hướng dẫn local](../architecture/local-development.md). Recheck cục bộ PR #51
+> tại code commit `83926a3` trên Windows, ngày 03/12/2026: `check_repo.py` đạt,
+> 9 contract tests đạt, `compileall` và `git diff --check` đạt. Backend QA chạy
+> qua Docker: build image trực tiếp, PostgreSQL 16.15 tạm (`db-test`/tmpfs),
+> Python 3.12.12 trong container; 83 test đạt, 0 skip, 1 cảnh báo deprecation.
+> `dev.py config`, khởi động DB/MQTT và smoke đạt với `MQTT_PORT=18883`; smoke
+> chỉ kiểm tra SELECT và publish/subscribe, không chứng minh ingestion.
+> Frontend Vitest đạt 10 test trên Node 26.14.0, nằm ngoài dải Node 22.x khai
+> báo trong `package.json`. Backend runner hiện build Dockerfile trực tiếp rồi
+> chạy service Compose không có `--build` để tránh lỗi additional privileges
+> ở đường dẫn OneDrive. Container QA đã được dọn, hai named volume DB/MQTT được
+> giữ nguyên. CI chưa chạy trên commit này; PR #51 target `feat/ngoc-qa-devops`
+> trong khi QA workflow chỉ lọc pull request vào `main`. Kết quả QA run #5 vẫn
+> chỉ thuộc SHA `882590a`. Chưa chứng minh worker ingestion, Dashboard hay E2E.
+
 ## 1. Căn cứ và phạm vi
 
 Đối chiếu phần Ngọc — TV4 trong tài liệu nguồn `APP05_PhanCong_Theo_CauTruc_Repo_KetHop_CapNhat.docx` do nhóm cung cấp ngoài repo:
@@ -120,7 +144,7 @@ API được gọi qua FastAPI TestClient với PostgreSQL thật. Đây là int
 
 Bằng chứng sinh vào `build/qa/` (được gitignore): JUnit XML, query plan, môi trường và danh sách dependency đã resolve. Không commit output build/log. File báo cáo này lưu kết luận và điều kiện để tái lập; số đo query trên fixture nhỏ không phải benchmark tải.
 
-## 5. Kết quả đã chạy
+## 5. Kết quả đã chạy trên snapshot lịch sử
 
 Môi trường kiểm chứng: macOS host, Docker Engine 28.1.1, Compose v2.36.0-desktop.1, container Linux ARM64. Script offline chạy với Python 3.14.7 trên host; Backend chạy Python 3.12.12, pytest 9.2.0 trong container. Image pin patch: `postgres:16.15-alpine`, `eclipse-mosquitto:2.0.22`, `python:3.12.12-slim`.
 
@@ -142,7 +166,7 @@ Backend phát một cảnh báo deprecation của Starlette khi dùng httpx Test
 
 ## 6. CI và điều kiện bàn giao
 
-Workflow hiện có hai job tự động cho PR/push main: kiểm tài liệu/fixture và smoke PostgreSQL/MQTT. Job Backend chạy qua workflow_dispatch với `backend_ready=true` sau khi Backend có trong checkout được chọn; nếu bật khi thiếu mã nguồn sẽ fail rõ. Job này lưu `build/qa/` thành artifact 7 ngày.
+Tại thời điểm snapshot lịch sử, workflow có hai job tự động và job Backend cần dispatch. Trên PR #35 commit `882590a`, job Backend đã chạy tự động trên PR vào main và push main, đồng thời hỗ trợ dispatch; báo cáo `build/qa/` được lưu thành artifact 7 ngày. Kết quả của một commit không tự chứng minh kết quả trên commit khác.
 
 Sau khi Backend/worker được tích hợp, cần đưa integration vào required checks theo quy tắc nhóm; không dùng hai job fixture/infra thay bằng chứng full-stack. Chỉ nhóm/quản trị viên có quyền mới bật branch protection và chốt required checks trên GitHub.
 

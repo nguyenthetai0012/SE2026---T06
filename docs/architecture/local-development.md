@@ -14,6 +14,10 @@ The current Docker Compose configuration provides:
 
 The current setup does not provide a complete application stack. The API, ingestion worker, migration, seed, frontend, and simulator services are not yet available as services in the current Compose configuration.
 
+Implementation step 1D is partial: the missing application services and a
+clean-checkout run are tracked in Issue #22 and Issue #39. This PR does not
+claim those services or the complete application have been verified.
+
 The proposed service names are documented in `docs/tasks/mvp-implementation.md`. Future implementation must remain aligned with that document.
 
 ## 2. Prerequisites
@@ -27,6 +31,16 @@ Install and make available:
 - Git.
 
 Run commands from the repository root.
+
+Use `tools/scripts/dev.py` for the commands below: it explicitly passes the
+root `.env` to Compose. If invoking Compose directly, specify the env file:
+
+```sh
+docker compose --env-file .env -f infrastructure/docker/compose.yml config --quiet
+```
+
+The example `.env.example` lists application settings as commented examples;
+they do not start or configure services absent from this Compose file.
 
 ## 3. Initialize local QA configuration
 
@@ -133,7 +147,7 @@ python tools/scripts/dev.py init
 python tools/scripts/backend_qa.py
 ```
 
-The runner requires Docker Compose, creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database. Reports go to `build/qa/`; they are local output and must not be committed. The QA workflow runs the same job on pull requests and main, uploads its reports, and supports manual dispatch. The separate frontend workflow tests the UI; neither smoke job is a full-system test.
+The runner requires Docker Compose, builds the QA image directly from `infrastructure/docker/Dockerfile.backend-qa`, then runs the `backend-qa` Compose service without the `--build` option. This avoids Compose's build operation, which can fail with an additional-privileges error when the checkout is under Windows OneDrive. It creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database. Reports go to `build/qa/`; they are local output and must not be committed. The QA workflow runs the same job on pull requests and main, uploads its reports, and supports manual dispatch. The separate frontend workflow tests the UI; neither smoke job is a full-system test.
 
 A successful infrastructure smoke check is not a substitute for this Backend QA job.
 
@@ -173,7 +187,7 @@ locally verified components, and integration steps that remain unverified.
 | PostgreSQL QA | Verified | Local QA smoke check |
 | MQTT broker | Verified | Local publish/subscribe smoke check |
 | Backend local setup | Reported verified | Commands confirmed by Tài in PR #30; not verified through the current Compose setup |
-| Backend Docker QA | Configured, pending verification | Optional QA workflow |
+| Backend Docker QA | Verified on an earlier PR commit | [QA run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44044222047), 83 tests; rerun for later changes |
 | Simulator | Not verified | Startup instructions and execution evidence pending |
 | Frontend/Dashboard | Not verified | Startup instructions and execution evidence pending |
 | Full E2E integration | Not verified | Complete Simulator-to-Dashboard flow has not been demonstrated |
@@ -194,7 +208,7 @@ executed and their results have been recorded.
 
 Backend API setup and health checks are in [Backend README](../../src/backend/README.md); the Dashboard mock/API switch is in [Frontend README](../../src/frontend/README.md). Start a test-only database, migrate and seed, start the API and check `/api/v1/health/ready` before starting the UI. The optional Compose QA runner above checks the backend in an isolated database; it does not start the dashboard or ingestion worker.
 
-The worker is under review in PR #41; Simulator #36 has not supplied an integration-ready revision. Their startup, shutdown and configuration instructions must be confirmed by Tài and An before this guide can claim a reproducible full-stack run. Sương must verify the browser against API data originating from MQTT. Record exact commits, versions, commands, non-secret configuration, observed IDs and results; do not reset any shared database. MQTT anonymous mode is only for a trusted local test.
+The worker is under review in PR #41 and the Simulator in PR #46. Their startup, shutdown and configuration instructions must be confirmed before this guide can claim a reproducible full-stack run. Sương must verify the browser against API data originating from MQTT. Record exact commits, versions, commands, non-secret configuration, observed IDs and results; do not reset any shared database. MQTT anonymous mode is only for a trusted local test.
 
 | Scenario | Input and observation after MQTT, DB and API are available | Status |
 | --- | --- | --- |
