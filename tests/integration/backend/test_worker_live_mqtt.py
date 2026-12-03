@@ -41,6 +41,7 @@ def broker():
     fd, config_path = tempfile.mkstemp(prefix="app05-mosquitto-", suffix=".conf")
     conf = Path(config_path)
     proc = None
+    broker_log = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as config:
             config.write(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
@@ -49,15 +50,21 @@ def broker():
         # and make only this file readable so that account can open it.
         if os.name != "nt":
             conf.chmod(0o644)
-        proc = subprocess.Popen([exe, "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = subprocess.Popen([exe, "-c", str(conf)], stdout=broker_log, stderr=subprocess.STDOUT)
         for _ in range(50):
             try:
                 socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
                 break
             except OSError:
+                if proc.poll() is not None:
+                    broker_log.flush()
+                    broker_log.seek(0)
+                    pytest.fail(f"mosquitto thoát với mã {proc.returncode}: {broker_log.read()[-2000:]}")
                 time.sleep(0.1)
         else:
-            pytest.fail("mosquitto không mở cổng")
+            broker_log.flush()
+            broker_log.seek(0)
+            pytest.fail(f"mosquitto không mở cổng: {broker_log.read()[-2000:]}")
         yield port
     finally:
         if proc is not None and proc.poll() is None:
@@ -68,6 +75,7 @@ def broker():
                 proc.kill()
                 proc.wait(timeout=5)
         conf.unlink(missing_ok=True)
+        broker_log.close()
 
 
 class Worker:
