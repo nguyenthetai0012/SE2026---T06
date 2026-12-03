@@ -55,15 +55,20 @@ def broker(tmp_path_factory):
 
 
 class Worker:
-    def __init__(self, port: int, database_url: str):
+    # stdout/stderr của worker ghi ra file, không dùng PIPE: test chỉ đọc log khi dừng worker, và với PIPE không được đọc
+    # trong lúc chạy, worker đã bị kẹt ở lệnh ghi log (luồng mạng paho) trên Windows. Cơ chế treo chưa xác minh.
+    def __init__(self, port: int, database_url: str, log_path: Path):
         self.env = {**os.environ, "DATABASE_URL": database_url, "MQTT_HOST": "127.0.0.1", "MQTT_PORT": str(port),
                     "MQTT_CLIENT_ID": f"test-{uuid.uuid4().hex[:8]}", "PYTHONPATH": str(BACKEND)}
         self.proc: subprocess.Popen | None = None
+        self.log_path = log_path
         self.log = ""
+        self._out = None
 
     def start(self):
+        self._out = open(self.log_path, "ab")     # nối tiếp qua các lần start/stop của cùng một test
         self.proc = subprocess.Popen([sys.executable, "-m", "worker.consumer"], cwd=BACKEND, env=self.env,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                                     stdout=self._out, stderr=subprocess.STDOUT)
         time.sleep(2.0)             # chờ kết nối + subscribe
         assert self.proc.poll() is None, "worker thoát sớm"
 
@@ -71,15 +76,21 @@ class Worker:
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
-                self.log += self.proc.communicate(timeout=10)[0] or ""
+                self.proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+                self.proc.wait(timeout=10)
+        if self._out is not None:
+            self._out.close()
+            self._out = None
+        if self.log_path.exists():
+            self.log = self.log_path.read_bytes().decode("utf-8", errors="replace")
         return self.log
 
 
 @pytest.fixture()
-def worker(broker, database_url, db):
-    w = Worker(broker, database_url)
+def worker(broker, database_url, db, tmp_path):
+    w = Worker(broker, database_url, tmp_path / "worker.log")
     yield w
     w.stop()
 
@@ -138,7 +149,10 @@ def test_live_valid_duplicate_conflict_and_invalid(worker, broker, engine):
     log = worker.stop()
     for code in ("MESSAGE_ID_CONFLICT", "INVALID_JSON", "INVALID_VALUE", "TOPIC_MISMATCH"):
         assert log.count(f"reject {code}") == 1, log
-    assert "'duplicate': 1" in log and "'accepted': 2" in log, log        # thống kê in khi worker thoát
+    # Thống kê chỉ in trong khối finally sau SIGTERM. Trên Windows Popen.terminate() kết thúc tiến trình ngay nên
+    # khối finally không chạy; các assert DB và đếm "reject <CODE>" ở trên vẫn áp dụng mọi nền tảng.
+    if sys.platform != "win32":
+        assert "'duplicate': 1" in log and "'accepted': 2" in log, log
 
 
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
