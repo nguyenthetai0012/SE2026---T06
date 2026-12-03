@@ -14,6 +14,10 @@ The current Docker Compose configuration provides:
 
 The current setup does not provide a complete application stack. The API, ingestion worker, migration, seed, frontend, and simulator services are not yet available as services in the current Compose configuration.
 
+Implementation step 1D is partial: the missing application services and a
+clean-checkout run are tracked in Issue #22 and Issue #39. This PR does not
+claim those services or the complete application have been verified.
+
 The proposed service names are documented in `docs/tasks/mvp-implementation.md`. Future implementation must remain aligned with that document.
 
 ## 2. Prerequisites
@@ -27,6 +31,16 @@ Install and make available:
 - Git.
 
 Run commands from the repository root.
+
+Use `tools/scripts/dev.py` for the commands below: it explicitly passes the
+root `.env` to Compose. If invoking Compose directly, specify the env file:
+
+```sh
+docker compose --env-file .env -f infrastructure/docker/compose.yml config --quiet
+```
+
+The example `.env.example` lists application settings as commented examples;
+they do not start or configure services absent from this Compose file.
 
 ## 3. Initialize local QA configuration
 
@@ -126,9 +140,14 @@ The repository includes an optional Backend QA configuration:
 
 - `.github/workflows/qa.yml`
 
-The GitHub Actions workflow exposes a manual `workflow_dispatch` input named `backend_ready`.
+With Backend in the checkout, run from the repository root:
 
-When Backend implementation is available in the checked-out revision, the workflow can run migration and API integration tests against a disposable PostgreSQL database and upload QA evidence as an artifact.
+```sh
+python tools/scripts/dev.py init
+python tools/scripts/backend_qa.py
+```
+
+The runner requires Docker Compose, builds the QA image directly from `infrastructure/docker/Dockerfile.backend-qa`, then runs the `backend-qa` Compose service without the `--build` option. This avoids Compose's build operation, which can fail with an additional-privileges error when the checkout is under Windows OneDrive. It creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database. Reports go to `build/qa/`; they are local output and must not be committed. The QA workflow runs the same job on pull requests and main, uploads its reports, and supports manual dispatch. The separate frontend workflow tests the UI; neither smoke job is a full-system test.
 
 A successful infrastructure smoke check is not a substitute for this Backend QA job.
 
@@ -168,7 +187,7 @@ locally verified components, and integration steps that remain unverified.
 | PostgreSQL QA | Verified | Local QA smoke check |
 | MQTT broker | Verified | Local publish/subscribe smoke check |
 | Backend local setup | Reported verified | Commands confirmed by Tài in PR #30; not verified through the current Compose setup |
-| Backend Docker QA | Configured, pending verification | Optional QA workflow |
+| Backend Docker QA | Verified on an earlier PR commit | [QA run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44044222047), 83 tests; rerun for later changes |
 | Simulator | Not verified | Startup instructions and execution evidence pending |
 | Frontend/Dashboard | Not verified | Startup instructions and execution evidence pending |
 | Full E2E integration | Not verified | Complete Simulator-to-Dashboard flow has not been demonstrated |
@@ -183,3 +202,22 @@ executed and their results have been recorded.
 - [MVP implementation guide](../tasks/mvp-implementation.md)
 
 - [MVP baseline](../decisions/mvp-baseline.md)
+
+
+## 12. Integration and bounded load plan (Issues #22 and #39)
+
+Backend API setup and health checks are in [Backend README](../../src/backend/README.md); the Dashboard mock/API switch is in [Frontend README](../../src/frontend/README.md). Start a test-only database, migrate and seed, start the API and check `/api/v1/health/ready` before starting the UI. The optional Compose QA runner above checks the backend in an isolated database; it does not start the dashboard or ingestion worker.
+
+The worker is under review in PR #41 and the Simulator in PR #46. Their startup, shutdown and configuration instructions must be confirmed before this guide can claim a reproducible full-stack run. Sương must verify the browser against API data originating from MQTT. Record exact commits, versions, commands, non-secret configuration, observed IDs and results; do not reset any shared database. MQTT anonymous mode is only for a trusted local test.
+
+| Scenario | Input and observation after MQTT, DB and API are available | Status |
+| --- | --- | --- |
+| Valid | Publish a unique registered device reading; verify ID, building, value and timestamps in DB and history API, then Dashboard. | Pending Simulator and joint E2E run |
+| Invalid | Publish a malformed or mismatched reading; compare DB, alerts and device timestamps before/after, verify rejection. | Pending broker-to-API run |
+| Duplicate | Republish identical message ID and body; assert exactly one reading and no duplicate alert or status change. | Pending broker-to-API run |
+| Late | Publish an old event with unique ID; verify `is_late`, event/receive times and unchanged latest event watermark. | Pending broker-to-API run |
+| Out of order | Send newer then older event for one device/metric; assert both persisted, correct flag and API event ordering. | Pending broker-to-API run |
+
+### Bounded load preparation
+
+An and Ngọc must agree an isolated test profile before running: registry, deterministic seed, explicit finite message count or duration, rate and maximum concurrency; start small and stop on errors. Save the generated message IDs and expected counts. After publisher completion, wait for the worker to drain with a bounded timeout; reconcile unique accepted IDs against database and API, accounting for deliberate duplicate and invalid inputs. Record sent, accepted, rejected, duplicates, pending and failures, throughput, ingest/API latency percentiles and resource usage, with environment, versions and commit SHAs. Mark the run inconclusive if pending messages or discrepancies remain. No throughput or latency SLA is established, and no load result is claimed here.
