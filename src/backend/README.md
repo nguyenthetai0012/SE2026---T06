@@ -91,7 +91,7 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả trên head hiện tại của nhánh này: **chưa xác minh** (chưa chạy lại sau khi thêm `test_worker_decisions.py` và test live lỗi DB).
+Kết quả đã chạy (2026-12-03, Windows 11, Python 3.12.10, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **131 passed, 0 skipped, 0 failed**, gồm 4 test live MQTT. Linux/CI: **chưa xác minh**.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
