@@ -1,0 +1,51 @@
+name: Simulator CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/simulator-ci.yml'
+      - 'src/simulator/**'
+      - 'tests/integration/simulator/**'
+      - 'src/backend/seed/registry.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/simulator-ci.yml'
+      - 'src/simulator/**'
+      - 'tests/integration/simulator/**'
+      - 'src/backend/seed/registry.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Deterministic finite Simulator scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run deterministic Simulator tests
+        run: python -m unittest discover -s tests/integration/simulator -v
+      - name: Compile Simulator and tests
+        run: python -m compileall -q src/simulator tests/integration/simulator
+      - name: Dry-run every finite mode with fixed seed and start
+        run: |
+          python -m src.simulator.simulator --mode normal --cycles 1 --devices 1 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode duplicate --cycles 1 --devices 1 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode invalid --cycles 1 --devices 1 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode late --cycles 1 --devices 1 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode out-of-order --cycles 2 --devices 1 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode offline --cycles 5 --devices 2 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
+          python -m src.simulator.simulator --mode load --cycles 2 --devices 3 --rate 5 --seed 42 --start 2026-10-27T00:00:00Z --dry-run
