@@ -32,6 +32,19 @@ def _free_port() -> int:
 
 @pytest.fixture(scope="module")
 def broker():
+    if os.environ.get("MQTT_TEST_EXTERNAL") == "1":
+        port = int(os.environ.get("MQTT_TEST_PORT", "1883"))
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            pytest.fail(f"MQTT_TEST_EXTERNAL=1 nhưng broker không mở cổng 127.0.0.1:{port}")
+        yield port
+        return
+
     exe = shutil.which("mosquitto")
     if exe is None:
         if os.environ.get("REQUIRE_MQTT_BROKER") == "1":
