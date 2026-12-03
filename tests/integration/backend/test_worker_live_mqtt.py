@@ -13,6 +13,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -30,28 +31,43 @@ def _free_port() -> int:
 
 
 @pytest.fixture(scope="module")
-def broker(tmp_path_factory):
+def broker():
     exe = shutil.which("mosquitto")
     if exe is None:
         if os.environ.get("REQUIRE_MQTT_BROKER") == "1":
             pytest.fail("Thiếu lệnh mosquitto nhưng REQUIRE_MQTT_BROKER=1")
         pytest.skip("không có lệnh mosquitto trong PATH (đặt REQUIRE_MQTT_BROKER=1 để coi là lỗi)")
     port = _free_port()
-    conf = tmp_path_factory.mktemp("mosq") / "mosquitto.conf"
-    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
-    proc = subprocess.Popen([exe, "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(50):
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
-            break
-        except OSError:
-            time.sleep(0.1)
-    else:
-        proc.kill()
-        pytest.fail("mosquitto không mở cổng")
-    yield port
-    proc.terminate()
-    proc.wait(timeout=5)
+    fd, config_path = tempfile.mkstemp(prefix="app05-mosquitto-", suffix=".conf")
+    conf = Path(config_path)
+    proc = None
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as config:
+            config.write(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
+        # Mosquitto may drop privileges to its service account after reading
+        # the config. Put the non-secret config in the shared temp directory
+        # and make only this file readable so that account can open it.
+        if os.name != "nt":
+            conf.chmod(0o644)
+        proc = subprocess.Popen([exe, "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            pytest.fail("mosquitto không mở cổng")
+        yield port
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        conf.unlink(missing_ok=True)
 
 
 class Worker:
