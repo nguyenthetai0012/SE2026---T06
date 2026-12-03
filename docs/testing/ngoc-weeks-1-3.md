@@ -11,14 +11,20 @@ Ngày ghi nhận: **05/11/2026**, theo múi giờ Asia/Ho_Chi_Minh. Vai trò: Qu
 > main, push main và dispatch; không còn chỉ chạy khi dispatch. Các lệnh
 > snapshot và đường dẫn `/private/tmp` phía dưới là bằng chứng lịch sử, không
 > phải hướng dẫn khuyến nghị hiện tại. Để chạy checkout hiện tại, xem
-> [hướng dẫn local](../architecture/local-development.md). Recheck PR #51 tại
-> head `725c55c` trên máy Python 3.11.9: `check_repo.py`, 9 contract tests,
-> `compileall` và `git diff --check` đều đạt. Máy không có Docker hoặc `.env`,
-> nên chưa chạy migration/seed/API integration hay Compose PostgreSQL/MQTT
-> trên head này. PR #51 target `feat/ngoc-qa-devops`, trong khi QA workflow
-> chỉ lọc pull request vào `main`; không có CI run cho `725c55c`. Kết quả
-> migration 83 test ở run #5 chỉ thuộc SHA `882590a`. Chưa chứng minh ingestion
-> hay E2E toàn hệ thống.
+> [hướng dẫn local](../architecture/local-development.md). Recheck cục bộ PR #51
+> tại code commit `83926a3` trên Windows, ngày 03/12/2026: `check_repo.py` đạt,
+> 9 contract tests đạt, `compileall` và `git diff --check` đạt. Backend QA chạy
+> qua Docker: build image trực tiếp, PostgreSQL 16.15 tạm (`db-test`/tmpfs),
+> Python 3.12.12 trong container; 83 test đạt, 0 skip, 1 cảnh báo deprecation.
+> `dev.py config`, khởi động DB/MQTT và smoke đạt với `MQTT_PORT=18883`; smoke
+> chỉ kiểm tra SELECT và publish/subscribe, không chứng minh ingestion.
+> Frontend Vitest đạt 10 test trên Node 26.14.0, nằm ngoài dải Node 22.x khai
+> báo trong `package.json`. Backend runner hiện build Dockerfile trực tiếp rồi
+> chạy service Compose không có `--build` để tránh lỗi additional privileges
+> ở đường dẫn OneDrive. Container QA đã được dọn, hai named volume DB/MQTT được
+> giữ nguyên. CI chưa chạy trên commit này; PR #51 target `feat/ngoc-qa-devops`
+> trong khi QA workflow chỉ lọc pull request vào `main`. Kết quả QA run #5 vẫn
+> chỉ thuộc SHA `882590a`. Chưa chứng minh worker ingestion, Dashboard hay E2E.
 
 ## 1. Căn cứ và phạm vi
 
