@@ -173,9 +173,11 @@ locally verified components, and integration steps that remain unverified.
 | PostgreSQL QA | Verified | Local QA smoke check |
 | MQTT broker | Verified | Local publish/subscribe smoke check |
 | Backend local setup | Reported verified | Commands confirmed by Tài in PR #30; not verified through the current Compose setup |
-| Backend Docker QA | Configured, pending verification | Optional QA workflow |
-| Simulator | Not verified | Startup instructions and execution evidence pending |
+| Backend Docker QA | Verified in CI | PR #35 head `4e583e3`; QA workflow passed, backend tests use TestClient |
+| Simulator | Unit and finite dry-run verified locally | PR #46 head `7bda4f2`: 6 unittest tests and all seven fixed-seed finite dry-run modes passed locally; dedicated CI workflow is prepared in commit `aab91db`, GitHub result pending |
 | Frontend/Dashboard | Not verified | Startup instructions and execution evidence pending |
+| Worker tests | Windows run reported by PR #41 | Head `5b9d551`: 137 passed including 4 live Mosquitto tests; Linux CI workflow is prepared in commit `9bf96b7`, GitHub result pending |
+| MQTT pipeline | Verified on integration branch | [QA run #9](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44483486262), SHA `cadf64d`; Simulator → Mosquitto → worker → PostgreSQL → API via TestClient, not HTTP server or Dashboard |
 | Full E2E integration | Not verified | Complete Simulator-to-Dashboard flow has not been demonstrated |
 Do not interpret infrastructure smoke-test success as evidence
 of complete application integration.
@@ -194,7 +196,7 @@ executed and their results have been recorded.
 
 Backend API setup and health checks are in [Backend README](../../src/backend/README.md); the Dashboard mock/API switch is in [Frontend README](../../src/frontend/README.md). Start a test-only database, migrate and seed, start the API and check `/api/v1/health/ready` before starting the UI. The optional Compose QA runner above checks the backend in an isolated database; it does not start the dashboard or ingestion worker.
 
-The worker is under review in PR #41; Simulator #36 has not supplied an integration-ready revision. Their startup, shutdown and configuration instructions must be confirmed by Tài and An before this guide can claim a reproducible full-stack run. Sương must verify the browser against API data originating from MQTT. Record exact commits, versions, commands, non-secret configuration, observed IDs and results; do not reset any shared database. MQTT anonymous mode is only for a trusted local test.
+Worker #41 and Simulator #46 remain open, so their integration revisions are not yet merged to `main`. The integration branch in PR #47 contains both components and has a broker-to-database-to-API test; it is a combined test branch, not evidence that the component PRs have merged. The PR #41 test suite has a prepared Linux CI job with PostgreSQL and a required Mosquitto binary. PR #46 has a prepared deterministic Simulator CI job. These new jobs are pending GitHub runs until their commits are pushed. Sương must still verify the browser against API data originating from MQTT. Record exact commits, versions, commands, non-secret configuration, observed IDs and results; do not reset any shared database. MQTT anonymous mode is only for a trusted local test.
 
 | Scenario | Input and observation after MQTT, DB and API are available | Status |
 | --- | --- | --- |
@@ -211,6 +213,6 @@ An and Ngọc must agree an isolated test profile before running: registry, dete
 
 ## Pipeline test on the integration branch
 
-This branch combines the unmerged QA #35, worker #41 and Simulator #46 revisions for testing; it does not establish that those PRs have been merged. `python tools/scripts/dev.py init` followed by `python tools/scripts/backend_qa.py` runs the backend integration suite in a disposable PostgreSQL container. The QA container installs Mosquitto and requires its broker tests to run. The Simulator pipeline test sends normal, duplicate, invalid, late and out-of-order messages through the CLI, broker and worker, checks DB rows and flags and queries the Backend API application. The test uses fixed historical timestamps, so even the normal readings are late; it does not measure live latency or test the dashboard.
+This branch combines the unmerged QA #35, worker #41 and Simulator #46 revisions for testing; it does not establish that those PRs have been merged. `python tools/scripts/dev.py init` followed by `python tools/scripts/backend_qa.py` runs the backend integration suite in a disposable PostgreSQL container. The QA container installs Mosquitto and requires its broker tests to run. The Simulator pipeline test sends normal, duplicate, invalid, late and out-of-order messages through the CLI, broker and worker, checks DB rows and flags and queries the Backend API application. [QA run #9](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44483486262) passed on combined SHA `cadf64d`, but predates the current Simulator head `7bda4f2` and worker head `5b9d551`; it is evidence for its recorded SHA only. The test uses fixed historical timestamps, so even the normal readings are late; API calls use FastAPI TestClient, not a real HTTP server, and do not test the dashboard.
 
 `TEST_DATABASE_URL` in the runner points only to its disposable `app05_test` database; the backend tests drop its public schema. Do not aim them at an existing or shared database. No local execution or CI result is implied by this instruction. The architecture says disabled devices are rejected, but worker #41 accepts readings for disabled devices; Simulator #46 sends only for enabled devices. Tài and An need to resolve that discrepancy before treating it as an agreed rule.
