@@ -7,6 +7,10 @@ import sys
 
 from dev import COMPOSE, ENV, ROOT, require_env
 
+DOCKER_CONTEXT = ROOT / 'infrastructure/docker'
+DOCKERFILE = DOCKER_CONTEXT / 'Dockerfile.backend-qa'
+BACKEND_QA_IMAGE = 'app05-ngoc-qa-backend-qa:local'
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -26,10 +30,17 @@ def main():
     env = {**os.environ, 'QA_SOURCE_ROOT': str(source)}
     command = ['docker', 'compose', '--project-name', 'app05-ngoc-qa', '--env-file', str(ENV),
                '-f', str(COMPOSE), '-f', str(ROOT / 'infrastructure/docker/compose.backend-qa.yml')]
+    # Build outside Compose. On Windows checkouts under OneDrive, Compose's
+    # build path may fail with "additional privileges requested" even though
+    # Docker can build this same context directly. Compose still runs the
+    # backend-qa service, but reuses the explicit local image without rebuilding.
+    subprocess.run(['docker', 'build', '--tag', BACKEND_QA_IMAGE,
+                    '--file', str(DOCKERFILE), str(DOCKER_CONTEXT)],
+                   cwd=ROOT, env=env, check=True, timeout=900)
     try:
         subprocess.run([*command, 'up', '-d', '--wait', '--wait-timeout', '120', 'db-test'],
                        cwd=ROOT, env=env, check=True, timeout=180)
-        result = subprocess.run([*command, 'run', '--build', '--rm', 'backend-qa'],
+        result = subprocess.run([*command, 'run', '--rm', 'backend-qa'],
                                 cwd=ROOT, env=env, timeout=900)
         return result.returncode
     finally:

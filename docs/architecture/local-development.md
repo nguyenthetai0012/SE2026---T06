@@ -147,7 +147,7 @@ python tools/scripts/dev.py init
 python tools/scripts/backend_qa.py
 ```
 
-The runner requires Docker Compose, creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database. Reports go to `build/qa/`; they are local output and must not be committed. The QA workflow runs the same job on pull requests and main, uploads its reports, and supports manual dispatch. The separate frontend workflow tests the UI; neither smoke job is a full-system test.
+The runner requires Docker Compose, builds the QA image directly from `infrastructure/docker/Dockerfile.backend-qa`, then runs the `backend-qa` Compose service without the `--build` option. This avoids Compose's build operation, which can fail with an additional-privileges error when the checkout is under Windows OneDrive. It creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database. Reports go to `build/qa/`; they are local output and must not be committed. The QA workflow runs the same job on pull requests and main, uploads its reports, and supports manual dispatch. The separate frontend workflow tests the UI; neither smoke job is a full-system test.
 
 A successful infrastructure smoke check is not a substitute for this Backend QA job.
 

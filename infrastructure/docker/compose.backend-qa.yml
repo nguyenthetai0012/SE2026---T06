@@ -17,6 +17,7 @@ services:
       retries: 20
 
   backend-qa:
+    image: app05-ngoc-qa-backend-qa:local
     build:
       context: .
       dockerfile: Dockerfile.backend-qa
