@@ -11,8 +11,14 @@ Ngày ghi nhận: **05/11/2026**, theo múi giờ Asia/Ho_Chi_Minh. Vai trò: Qu
 > main, push main và dispatch; không còn chỉ chạy khi dispatch. Các lệnh
 > snapshot và đường dẫn `/private/tmp` phía dưới là bằng chứng lịch sử, không
 > phải hướng dẫn khuyến nghị hiện tại. Để chạy checkout hiện tại, xem
-> [hướng dẫn local](../architecture/local-development.md). Chưa xác nhận chạy
-> lại trên commit sửa QA mới; chưa chứng minh ingestion hay E2E toàn hệ thống.
+> [hướng dẫn local](../architecture/local-development.md). Recheck PR #51 tại
+> head `725c55c` trên máy Python 3.11.9: `check_repo.py`, 9 contract tests,
+> `compileall` và `git diff --check` đều đạt. Máy không có Docker hoặc `.env`,
+> nên chưa chạy migration/seed/API integration hay Compose PostgreSQL/MQTT
+> trên head này. PR #51 target `feat/ngoc-qa-devops`, trong khi QA workflow
+> chỉ lọc pull request vào `main`; không có CI run cho `725c55c`. Kết quả
+> migration 83 test ở run #5 chỉ thuộc SHA `882590a`. Chưa chứng minh ingestion
+> hay E2E toàn hệ thống.
 
 ## 1. Căn cứ và phạm vi
 
