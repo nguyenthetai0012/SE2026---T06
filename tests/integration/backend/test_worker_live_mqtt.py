@@ -2,7 +2,8 @@
 
 Cần lệnh `mosquitto` trong PATH. Thiếu broker thì bỏ qua với lý do rõ; đặt REQUIRE_MQTT_BROKER=1 (ví dụ trong CI) để
 biến việc thiếu broker thành lỗi. Broker chỉ nghe 127.0.0.1 trên cổng tự chọn, ẩn danh, không lưu đĩa.
-Kịch bản DB dừng giữa chừng chưa tự động hóa (đã chạy tay, xem src/backend/README.md).
+Lỗi DB được tạo bằng khóa bảng devices cộng statement_timeout ngắn của worker (không dừng PostgreSQL); kịch bản
+dừng hẳn PostgreSQL giữa chừng vẫn mới chạy tay (xem src/backend/README.md).
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -29,40 +31,81 @@ def _free_port() -> int:
 
 
 @pytest.fixture(scope="module")
-def broker(tmp_path_factory):
+def broker():
+    if os.environ.get("MQTT_TEST_EXTERNAL") == "1":
+        port = int(os.environ.get("MQTT_TEST_PORT", "1883"))
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            pytest.fail(f"MQTT_TEST_EXTERNAL=1 nhưng broker không mở cổng 127.0.0.1:{port}")
+        yield port
+        return
+
     exe = shutil.which("mosquitto")
     if exe is None:
         if os.environ.get("REQUIRE_MQTT_BROKER") == "1":
             pytest.fail("Thiếu lệnh mosquitto nhưng REQUIRE_MQTT_BROKER=1")
         pytest.skip("không có lệnh mosquitto trong PATH (đặt REQUIRE_MQTT_BROKER=1 để coi là lỗi)")
     port = _free_port()
-    conf = tmp_path_factory.mktemp("mosq") / "mosquitto.conf"
-    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
-    proc = subprocess.Popen([exe, "-c", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(50):
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
-            break
-        except OSError:
-            time.sleep(0.1)
-    else:
-        proc.kill()
-        pytest.fail("mosquitto không mở cổng")
-    yield port
-    proc.terminate()
-    proc.wait(timeout=5)
+    fd, config_path = tempfile.mkstemp(prefix="app05-mosquitto-", suffix=".conf")
+    conf = Path(config_path)
+    proc = None
+    broker_log = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as config:
+            config.write(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
+        # Mosquitto may drop privileges to its service account after reading
+        # the config. Put the non-secret config in the shared temp directory
+        # and make only this file readable so that account can open it.
+        if os.name != "nt":
+            conf.chmod(0o644)
+        proc = subprocess.Popen([exe, "-c", str(conf)], stdout=broker_log, stderr=subprocess.STDOUT)
+        for _ in range(50):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                if proc.poll() is not None:
+                    broker_log.flush()
+                    broker_log.seek(0)
+                    pytest.fail(f"mosquitto thoát với mã {proc.returncode}: {broker_log.read()[-2000:]}")
+                time.sleep(0.1)
+        else:
+            broker_log.flush()
+            broker_log.seek(0)
+            pytest.fail(f"mosquitto không mở cổng: {broker_log.read()[-2000:]}")
+        yield port
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        conf.unlink(missing_ok=True)
+        broker_log.close()
 
 
 class Worker:
-    def __init__(self, port: int, database_url: str):
+    # stdout/stderr của worker ghi ra file, không dùng PIPE: test chỉ đọc log khi dừng worker, và với PIPE không được đọc
+    # trong lúc chạy, worker đã bị kẹt ở lệnh ghi log (luồng mạng paho) trên Windows. Cơ chế treo chưa xác minh.
+    def __init__(self, port: int, database_url: str, log_path: Path):
         self.env = {**os.environ, "DATABASE_URL": database_url, "MQTT_HOST": "127.0.0.1", "MQTT_PORT": str(port),
                     "MQTT_CLIENT_ID": f"test-{uuid.uuid4().hex[:8]}", "PYTHONPATH": str(BACKEND)}
         self.proc: subprocess.Popen | None = None
+        self.log_path = log_path
         self.log = ""
+        self._out = None
 
     def start(self):
+        self._out = open(self.log_path, "ab")     # nối tiếp qua các lần start/stop của cùng một test
         self.proc = subprocess.Popen([sys.executable, "-m", "worker.consumer"], cwd=BACKEND, env=self.env,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                                     stdout=self._out, stderr=subprocess.STDOUT)
         time.sleep(2.0)             # chờ kết nối + subscribe
         assert self.proc.poll() is None, "worker thoát sớm"
 
@@ -70,15 +113,21 @@ class Worker:
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
-                self.log += self.proc.communicate(timeout=10)[0] or ""
+                self.proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+                self.proc.wait(timeout=10)
+        if self._out is not None:
+            self._out.close()
+            self._out = None
+        if self.log_path.exists():
+            self.log = self.log_path.read_bytes().decode("utf-8", errors="replace")
         return self.log
 
 
 @pytest.fixture()
-def worker(broker, database_url, db):
-    w = Worker(broker, database_url)
+def worker(broker, database_url, db, tmp_path):
+    w = Worker(broker, database_url, tmp_path / "worker.log")
     yield w
     w.stop()
 
@@ -137,7 +186,10 @@ def test_live_valid_duplicate_conflict_and_invalid(worker, broker, engine):
     log = worker.stop()
     for code in ("MESSAGE_ID_CONFLICT", "INVALID_JSON", "INVALID_VALUE", "TOPIC_MISMATCH"):
         assert log.count(f"reject {code}") == 1, log
-    assert "'duplicate': 1" in log and "'accepted': 2" in log, log        # thống kê in khi worker thoát
+    # Thống kê chỉ in trong khối finally sau SIGTERM. Trên Windows Popen.terminate() kết thúc tiến trình ngay nên
+    # khối finally không chạy; các assert DB và đếm "reject <CODE>" ở trên vẫn áp dụng mọi nền tảng.
+    if sys.platform != "win32":
+        assert "'duplicate': 1" in log and "'accepted': 2" in log, log
 
 
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
@@ -148,6 +200,28 @@ def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, 
     assert wait_for(engine, "select count(*) from readings", 0, timeout=1.5) == 0
     worker.start()
     assert wait_for(engine, "select count(*) from readings", 1) == 1
+
+
+def test_live_db_error_is_not_acked_and_broker_redelivers_after_reconnect(worker, broker, engine):
+    # Quyết định 2: lỗi DB -> không ACK, ngắt rồi nối lại sau RETRY_DELAY_SECONDS, broker gửi lại; ghi đúng một lần.
+    # Worker khóa dòng devices (FOR UPDATE); test giữ ACCESS EXCLUSIVE trên devices nên truy vấn của worker vượt
+    # statement_timeout và ném lỗi DB. Log worker in ASCII để parent đọc được trên mọi locale.
+    worker.env.update(DB_STATEMENT_TIMEOUT_MS="300", PYTHONIOENCODING="ascii:backslashreplace")
+    worker.start()
+    m = msg(device="B-01", building="BLD-B", value=2)
+    with engine.connect() as locker:
+        tx = locker.begin()
+        locker.execute(text("LOCK TABLE devices IN ACCESS EXCLUSIVE MODE"))
+        publish(broker, [(topic(m), m, False)])
+        time.sleep(1.5)                             # đủ cho lần xử lý đầu vượt timeout 300 ms
+        tx.rollback()
+    assert wait_for(engine, "select count(*) from readings", 1, timeout=20) == 1
+    time.sleep(1.0)                                 # không có lần ghi thứ hai
+    with engine.connect() as c:
+        assert c.execute(text(f"select count(*) from readings where message_id='{m['message_id']}'")).scalar() == 1
+        assert c.execute(text("select count(*) from readings")).scalar() == 1
+    log = worker.stop()
+    assert "QueryCanceled" in log, log              # lần đầu thật sự lỗi DB, không phải xử lý ngay
 
 
 def test_live_retained_message_rejected_on_subscribe(worker, broker, engine):

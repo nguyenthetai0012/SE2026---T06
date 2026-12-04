@@ -82,7 +82,7 @@ Test dùng [`mvp-normal.json`](../../docs/testing/fixtures/mvp-normal.json) làm
 ## MQTT worker (bước 2B, issue #37)
 
 Mã: `worker/` (`validate.py`, `ingest.py`, `consumer.py`). Theo [`mvp-mqtt.md`](../../docs/contracts/mvp-mqtt.md): topic `campus/v1/+/+/readings`, QoS 1, retained bị từ chối.
-Thứ tự kiểm tra: size/JSON/schema -> topic/registry -> idempotency (duplicate / `MESSAGE_ID_CONFLICT` / `READING_CONFLICT`) -> interval (`INTERVAL_OVERLAP`) -> ghi reading, `last_seen`, `latest_event_time`, alert trong một transaction. Bản bị từ chối không để lại dấu vết trong DB.
+Thứ tự kiểm tra: size/JSON/schema -> topic/registry (`UNKNOWN_DEVICE`, rồi `DEVICE_DISABLED`) -> idempotency (duplicate / `MESSAGE_ID_CONFLICT` / `READING_CONFLICT`) -> interval (`INTERVAL_OVERLAP`) -> ghi reading, `last_seen`, `latest_event_time`, alert trong một transaction. Bản bị từ chối không để lại dấu vết trong DB.
 
 ```bash
 cd src/backend && pip install -r requirements.txt
@@ -90,19 +90,21 @@ export DATABASE_URL=...  MQTT_HOST=localhost  MQTT_PORT=1883   # MQTT_USERNAME/M
 python -m worker.consumer
 ```
 
-Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest` (gồm `tests/integration/backend/test_worker_ingest.py`).
+Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
+Kết quả đã chạy trên bản gộp #48/#49 (2026-12-04, commit `2dbcba4`, Windows 11, **Python 3.11.9** trong venv chỉ cài bản ghim của `requirements-dev.txt`, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **165 passed, 0 skipped, 0 failed** (1 cảnh báo deprecation của Starlette về `httpx`), gồm 5 test live MQTT. Worker CI dùng Python 3.12; local chưa chạy với 3.12.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
-1. Mã lỗi ngoài INVALID_VALUE/MESSAGE_ID_CONFLICT/READING_CONFLICT/INTERVAL_OVERLAP là tên nội bộ (`UNKNOWN_FIELD`, `MISSING_FIELD`, `INVALID_JSON`, `TOPIC_MISMATCH`, `UNKNOWN_DEVICE`, `FUTURE_EVENT_TIME`...).
-2. Lỗi DB: không ACK rồi ngắt kết nối để broker gửi lại (session bền); bản bị từ chối vẫn được ACK.
-3. Device `enabled=false`: worker từ chối bản tin tại bước registry với mã nội bộ `DEVICE_DISABLED`, trước dedup; không thay reading/alert/last_seen. Lịch sử đã lưu vẫn truy vấn được. Thay đổi trạng thái và ingestion được tuần tự theo khóa dòng thiết bị của PostgreSQL; kết quả phụ thuộc transaction nào lấy khóa trước, không dựa trên event_time. Đề xuất MVP đang chờ Tài review: khi bật lại, bản tin tồn đọng được xử lý bình thường theo validation, dedup, late và out-of-order. Worker không lưu lịch sử bật/tắt và không đối chiếu event_time với các lần đổi trạng thái; do đó bản tin được tạo trong lúc disabled vẫn có thể được nhận nếu chỉ tới sau khi bật lại.
-4. `value` làm tròn về 9 chữ số thập phân (kiểu `Numeric(24,9)`) trước khi so sánh duplicate.
-5. `alert_id` = UUIDv5 của `alert:<message_id>`; `detected_at` = `received_at`.
+1. Mã lỗi ngoài INVALID_VALUE/MESSAGE_ID_CONFLICT/READING_CONFLICT/INTERVAL_OVERLAP là tên nội bộ (`UNKNOWN_FIELD`, `MISSING_FIELD`, `INVALID_JSON`, `TOPIC_MISMATCH`, `UNKNOWN_DEVICE`, `DEVICE_DISABLED`, `FUTURE_EVENT_TIME`...).
+2. Lỗi DB: không ACK rồi ngắt kết nối, nối lại sau 5 giây để broker gửi lại (session bền); bản bị từ chối vẫn được ACK. Test: `test_worker_decisions.py` (DB không kết nối được, lỗi lúc commit: không ACK, không ghi một phần, bản gửi lại ghi đúng một lần) và `test_live_db_error_is_not_acked_and_broker_redelivers_after_reconnect` (lỗi DB thật do khóa bảng + `statement_timeout`, qua Mosquitto).
+3. Device `enabled=false`: **đã đổi theo quyết định ở #37** (https://github.com/nguyenthetai0012/SE2026---T06/issues/37#issuecomment-7003233916). Worker reject ở bước registry bằng mã nội bộ `DEVICE_DISABLED`, sau kiểm tra payload/topic và trước idempotency; không ghi reading/alert, không cập nhật `last_seen`/`latest_event_time`; lịch sử đã lưu vẫn truy vấn được. Thay đổi `enabled` và ingestion được tuần tự theo khóa dòng thiết bị (`SELECT ... FOR UPDATE`) của PostgreSQL: kết quả phụ thuộc transaction nào lấy khóa trước, không dựa trên `event_time`. Thứ tự lỗi: lỗi payload/topic và `UNKNOWN_DEVICE` (sai building) báo trước `DEVICE_DISABLED`; `DEVICE_DISABLED` báo trước duplicate/conflict/`INTERVAL_OVERLAP`. Test: `test_worker_ingest.py` và `test_live_disabled_rejects_new_reading_and_history_remains` (qua Mosquitto).
+   **Giới hạn MVP, chưa phải chính sách đã chốt** (hành vi hiện tại, có test `test_reenabled_device_processes_backlog_and_preserves_dedup_and_history`): khi bật lại, bản tin tồn đọng được xử lý bình thường theo validation, dedup, late và out-of-order. Worker không lưu lịch sử bật/tắt và không đối chiếu `event_time` với các lần đổi trạng thái, nên bản tin được tạo trong lúc disabled vẫn được nhận nếu chỉ tới sau khi bật lại.
+4. `value` làm tròn về 9 chữ số thập phân (kiểu `Numeric(24,9)`, `ROUND_HALF_EVEN` trong `validate.py`) trước khi lưu, so sánh duplicate và so ngưỡng alert. Test: `test_worker_decisions.py`.
+5. `alert_id` = UUIDv5 (`NAMESPACE_URL`) của `alert:<message_id>`; `detected_at` = `received_at`. Test: `test_worker_decisions.py` (trong DB và qua `GET /api/v1/alerts`).
 
 Đã chạy với broker thật (2026-11-14, Linux, Mosquitto 2.0.18 cài từ apt, listener localhost, anonymous; PostgreSQL 16.15; chạy tay): publish QoS 1 các ca hợp lệ, duplicate, `MESSAGE_ID_CONFLICT`, `INTERVAL_OVERLAP`, JSON lỗi, `value` kiểu chuỗi, device lạ, topic lệch, late, out-of-order đều cho kết quả đúng; bản gửi lúc worker tắt được nhận sau khi bật lại (session bền); DB dừng giữa chừng thì không ACK, worker nối lại sau 5 giây và broker gửi lại, bản tin được ghi đúng một lần sau khi DB chạy lại.
 Lưu ý: Mosquitto chỉ giữ cờ retain khi gửi bản đã lưu cho subscriber mới (ngay sau subscribe); bản retained gửi tới subscriber đang online có cờ retain=false nên worker không thấy. Worker từ chối `RETAINED_MESSAGE` đúng khi nhận bản retained lúc (re)subscribe.
 
-Test tự động qua broker: `tests/integration/backend/test_worker_live_mqtt.py` (3 test: duplicate/conflict/invalid, gửi khi worker tắt, retained khi subscribe); cần lệnh `mosquitto` trong PATH, thiếu thì bỏ qua có lý do, đặt `REQUIRE_MQTT_BROKER=1` để coi là lỗi. Kịch bản DB dừng giữa chừng mới chạy tay.
+Test tự động qua broker: `tests/integration/backend/test_worker_live_mqtt.py`, 5 test: duplicate/conflict/invalid, gửi khi worker tắt, lỗi DB rồi broker gửi lại, retained khi subscribe, device disabled. Cần lệnh `mosquitto` trong PATH, thiếu thì bỏ qua có lý do, đặt `REQUIRE_MQTT_BROKER=1` để coi là lỗi. Kịch bản dừng hẳn PostgreSQL giữa chừng mới chạy tay.
 
 Chưa kiểm chứng: load, health endpoint của worker, Docker/Compose, broker có xác thực.
