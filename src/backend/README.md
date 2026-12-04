@@ -91,7 +91,7 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả đã chạy trên bản gộp #48/#49: **chưa chạy lại** (sẽ ghi số thực tế sau khi chạy).
+Kết quả đã chạy trên bản gộp #48/#49 (2026-12-04, commit `2dbcba4`, Windows 11, **Python 3.11.9** trong venv chỉ cài bản ghim của `requirements-dev.txt`, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **165 passed, 0 skipped, 0 failed** (1 cảnh báo deprecation của Starlette về `httpx`), gồm 5 test live MQTT. Worker CI dùng Python 3.12; local chưa chạy với 3.12.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
