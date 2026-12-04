@@ -5,10 +5,13 @@ Không cần broker: kiểm thẳng worker.ingest.ingest() và worker.consumer.h
 from __future__ import annotations
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from queue import Queue
 from datetime import datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -234,3 +237,234 @@ def test_handle_acks_rejected_and_counts_by_code(db, engine):
     assert handle(engine, stats, A01, b"not json", False) is True
     assert handle(engine, stats, A01, json.dumps(power(), ).encode(), False, clock=lambda: utc("2026-10-27T00:03:00Z")) is True
     assert stats.counts["rejected:INVALID_JSON"] == 1 and stats.counts["accepted"] == 1
+
+
+def test_disabled_rejects_new_reading_but_preserves_existing_history(db, client):
+    previous = power("2026-10-27T00:01:00Z", value=12)
+    assert send(db, previous, received="2026-10-27T00:01:01Z").status == "accepted"
+    before = counts(db)
+    device = db.get(Device, "A-01")
+    previous_seen, previous_event = device.last_seen, device.latest_event_time
+    device.enabled = False
+    db.commit()
+
+    rejected = power("2026-10-27T00:02:00Z", value=25)
+    result = send(db, rejected, received="2026-10-27T00:02:01Z")
+    assert (result.status, result.code) == ("rejected", "DEVICE_DISABLED")
+    assert counts(db) == before == (1, 1)
+    assert db.get(Reading, rejected["message_id"]) is None
+    db.expire_all()
+    device = db.get(Device, "A-01")
+    assert (device.last_seen, device.latest_event_time) == (previous_seen, previous_event)
+    response = client.get("/api/v1/devices/A-01/readings", params={
+        "metric": "power_kw", "start": "2026-10-27T00:00:00Z", "end": "2026-10-27T00:03:00Z"})
+    assert response.status_code == 200
+    assert [item["message_id"] for item in response.json()["data"]] == [previous["message_id"]]
+
+
+def test_disabled_replay_is_rejected_without_changing_history(db):
+    previous = power(value=12)
+    assert send(db, previous).status == "accepted"
+    device = db.get(Device, "A-01")
+    device.enabled = False
+    db.commit()
+    result = send(db, previous)
+    assert (result.status, result.code) == ("rejected", "DEVICE_DISABLED")
+    assert counts(db) == (1, 1)
+
+
+def test_reenabled_device_processes_backlog_and_preserves_dedup_and_history(db, client):
+    original = power("2026-10-27T00:02:00Z", value=12)
+    assert send(db, original, received="2026-10-27T00:02:01Z").status == "accepted"
+    device = db.get(Device, "A-01")
+    device.enabled = False
+    db.commit()
+    old = power("2026-10-27T00:01:00Z", value=14)
+    assert (result := send(db, old, received="2026-10-27T00:03:00Z")).code == "DEVICE_DISABLED"
+    assert result.status == "rejected" and counts(db) == (1, 1)
+    assert send(db, original).code == "DEVICE_DISABLED"
+
+    # Prepare the queued payload while disabled; its first delivery occurs after re-enabling.
+    backlog = power("2026-10-27T00:03:00Z", value=15)
+    device = db.get(Device, "A-01")
+    device.enabled = True
+    db.commit()
+    later = power("2026-10-27T00:04:00Z", value=5)
+    assert send(db, later, received="2026-10-27T00:04:01Z").status == "accepted"
+    assert send(db, backlog, received="2026-10-27T00:10:00Z").status == "accepted"
+    row = db.get(Reading, backlog["message_id"])
+    assert row.is_late is True and row.is_out_of_order is True
+    assert send(db, backlog, received="2026-10-27T00:11:00Z").status == "duplicate"
+    assert send(db, original, received="2026-10-27T00:11:00Z").status == "duplicate"
+    assert counts(db) == (3, 2)
+    response = client.get("/api/v1/devices/A-01/readings", params={
+        "metric": "power_kw", "start": "2026-10-27T00:00:00Z", "end": "2026-10-27T00:05:00Z"})
+    assert response.status_code == 200
+    assert [item["message_id"] for item in response.json()["data"]] == [original["message_id"], backlog["message_id"], later["message_id"]]
+
+
+@pytest.mark.parametrize("enabled,expected", [(False, "rejected"), (True, "accepted")])
+def test_concurrent_registry_update_is_observed_after_row_lock(db, engine, enabled, expected):
+    # Hold the state update uncommitted while a separate worker transaction attempts ingest.
+    db.commit()
+    pid_queue = Queue()
+    payload = power(value=12)
+
+    def run_ingest():
+        with Session(engine) as session:
+            pid_queue.put(session.scalar(text("SELECT pg_backend_pid()")))
+            return send(session, payload)
+
+    with engine.connect() as updater, ThreadPoolExecutor(max_workers=1) as pool:
+        tx = updater.begin()
+        try:
+            updater.execute(text("UPDATE devices SET enabled=:enabled WHERE device_id='A-01'"), {"enabled": enabled})
+            future = pool.submit(run_ingest)
+            pid = pid_queue.get(timeout=5)
+            deadline = time.monotonic() + 5
+            with engine.connect() as observer:
+                while time.monotonic() < deadline:
+                    if observer.scalar(text("SELECT cardinality(pg_blocking_pids(:pid))"), {"pid": pid}):
+                        break
+                    time.sleep(0.05)
+                else:
+                    pytest.fail("worker did not wait for registry row lock")
+            tx.commit()
+            result = future.result(timeout=10)
+        finally:
+            if tx.is_active:
+                tx.rollback()
+    assert result.status == expected
+    if not enabled:
+        assert result.code == "DEVICE_DISABLED"
+    with Session(engine) as verify:
+        assert counts(verify) == ((1, 1) if enabled else (0, 0))
+
+
+def _disable(db, device="A-01"):
+    db.get(Device, device).enabled = False
+    db.commit()
+
+
+def test_disabled_device_with_invalid_schema_reports_validation_error_first(db):
+    # Thứ tự contract: size/JSON/schema -> topic/registry; lỗi schema được báo trước DEVICE_DISABLED.
+    _disable(db)
+    seen = last_seen(db)
+    r = send(db, power(value="12"))
+    assert (r.status, r.code) == ("rejected", "INVALID_VALUE")
+    r = send(db, power(schema_version="2.0"))
+    assert (r.status, r.code) == ("rejected", "INVALID_SCHEMA_VERSION")
+    assert counts(db) == (0, 0) and last_seen(db) == seen
+
+
+def test_disabled_device_with_wrong_building_reports_unknown_device(db):
+    # Topic khớp payload nhưng mapping registry sai: UNKNOWN_DEVICE được kiểm tra trước enabled.
+    _disable(db)
+    seen = last_seen(db)
+    r = send(db, power(device="A-01", building="BLD-B"))
+    assert (r.status, r.code) == ("rejected", "UNKNOWN_DEVICE")
+    assert counts(db) == (0, 0) and last_seen(db) == seen
+
+
+def _device_state(db, device="A-01"):
+    db.expire_all()
+    d = db.get(Device, device)
+    return d.last_seen, d.latest_event_time
+
+
+@pytest.mark.parametrize("case,code", [
+    ("retained", "RETAINED_MESSAGE"),
+    ("oversized", "PAYLOAD_TOO_LARGE"),
+    ("future", "FUTURE_EVENT_TIME"),
+    ("topic", "TOPIC_MISMATCH"),
+    ("message_id_conflict", "DEVICE_DISABLED"),
+    ("reading_conflict", "DEVICE_DISABLED"),
+    ("overlap", "DEVICE_DISABLED"),
+])
+def test_disabled_error_order_against_contract(db, case, code):
+    # Thứ tự contract: size/JSON/schema -> topic/registry -> idempotency -> interval.
+    # Lỗi trước registry được báo trước DEVICE_DISABLED; lỗi idempotency/interval bị DEVICE_DISABLED che.
+    stored_power = power("2026-10-27T00:01:00Z", value=12)
+    stored_energy = energy("2026-10-27T00:00:00Z", "2026-10-27T00:01:00Z")
+    assert send(db, stored_power, received="2026-10-27T00:01:01Z").status == "accepted"
+    assert send(db, stored_energy, received="2026-10-27T00:01:01Z").status == "accepted"
+    _disable(db)
+    before, state = counts(db), _device_state(db)
+    if case == "retained":
+        r = send(db, power(), retained=True)
+    elif case == "oversized":
+        r = ingest(db, A01, b"{" + b" " * 5000 + b"}", utc("2026-10-27T00:03:00Z"))
+    elif case == "future":
+        r = send(db, power("2026-10-27T00:03:06Z"))
+    elif case == "topic":
+        r = send(db, power(), topic="campus/v1/BLD-B/A-01/readings")
+    elif case == "message_id_conflict":
+        r = send(db, {**stored_power, "value": 13})
+    elif case == "reading_conflict":
+        r = send(db, power("2026-10-27T00:01:00Z", value=6))
+    else:
+        r = send(db, energy("2026-10-27T00:00:30Z", "2026-10-27T00:01:30Z"))
+    assert (r.status, r.code) == ("rejected", code)
+    assert counts(db) == before == (2, 1) and _device_state(db) == state
+
+
+def test_duplicate_does_not_change_latest_event_time_last_seen_or_flags(db):
+    old = power("2026-10-27T00:01:00Z")
+    new = power("2026-10-27T00:03:00Z")
+    assert send(db, old, received="2026-10-27T00:01:01Z").status == "accepted"
+    assert send(db, new, received="2026-10-27T00:03:01Z").status == "accepted"
+    state = _device_state(db)
+    assert state == (utc("2026-10-27T00:03:01Z"), utc("2026-10-27T00:03:00Z"))
+    # Bản gửi lại của reading cũ, nhận sau reading mới và rất muộn: không đổi gì.
+    assert send(db, old, received="2026-10-27T01:00:00Z").status == "duplicate"
+    assert send(db, new, received="2026-10-27T01:00:00Z").status == "duplicate"
+    assert _device_state(db) == state and counts(db) == (2, 0)
+    flags = {r.message_id: (r.is_late, r.is_out_of_order, r.received_at) for r in db.scalars(select(Reading))}
+    assert flags == {old["message_id"]: (False, False, utc("2026-10-27T00:01:01Z")),
+                     new["message_id"]: (False, False, utc("2026-10-27T00:03:01Z"))}
+
+
+def test_out_of_order_is_tracked_per_metric(db):
+    received = "2026-10-27T00:04:00Z"
+    steps = [
+        (power("2026-10-27T00:03:00Z"), False),
+        (energy("2026-10-27T00:01:00Z", "2026-10-27T00:02:00Z"), False),   # sớm hơn power nhưng khác metric
+        (power("2026-10-27T00:02:00Z"), True),
+        (energy("2026-10-27T00:00:00Z", "2026-10-27T00:01:00Z"), True),
+        (energy("2026-10-27T00:02:00Z", "2026-10-27T00:03:00Z"), False),
+    ]
+    for payload, _ in steps:
+        assert send(db, payload, received=received).status == "accepted"
+    db.expire_all()
+    for payload, expected in steps:
+        assert db.get(Reading, payload["message_id"]).is_out_of_order is expected, payload
+    # latest_event_time của device là max trên mọi metric.
+    assert _device_state(db) == (utc(received), utc("2026-10-27T00:03:00Z"))
+
+
+@pytest.mark.parametrize("mutate,code", [
+    (lambda p: p.update(event_time="2026-02-30T00:00:00Z"), "INVALID_TIMESTAMP"),        # đúng mẫu, ngày không có
+    (lambda p: p.update(event_time="2026-10-27T00:01:00.1234567Z"), "INVALID_TIMESTAMP"),  # quá microsecond
+    (lambda p: p.update(event_time=1761523260), "INVALID_TIMESTAMP"),
+    (lambda p: p.update(message_id="zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz"), "INVALID_MESSAGE_ID"),  # đủ 36 ký tự
+    (lambda p: p.update(message_id=1), "INVALID_MESSAGE_ID"),
+    (lambda p: p.update(building_id="B" * 65), "INVALID_ID"),
+    (lambda p: p.update(device_id=""), "INVALID_ID"),
+    (lambda p: p.update(metric=1), "INVALID_METRIC"),
+    (lambda p: p.update(value=10**14), "INVALID_VALUE"),
+    (lambda p: p.pop("message_id"), "MISSING_FIELD"),
+])
+def test_validation_error_branches_without_side_effects(db, mutate, code):
+    # Bổ sung các nhánh raise chưa có test trong worker/validate.py.
+    p = power(value=12)
+    mutate(p)
+    before, state = counts(db), _device_state(db)
+    r = ingest(db, A01, json.dumps(p).encode(), utc("2026-10-27T00:03:00Z"))
+    assert (r.status, r.code) == ("rejected", code)
+    assert counts(db) == before and _device_state(db) == state
+
+
+def test_energy_interval_start_bad_timestamp_is_invalid_timestamp(db):
+    p = energy("2026-10-27T00:00:00+00:00", "2026-10-27T00:01:00Z")
+    assert send(db, p).code == "INVALID_TIMESTAMP"
+    assert counts(db) == (0, 0)
