@@ -1,9 +1,4 @@
-import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
-const require = createRequire(process.env.PLAYWRIGHT_MODULE_ROOT
-  ? resolve(process.env.PLAYWRIGHT_MODULE_ROOT, 'package.json')
-  : new URL('../../../src/frontend/package.json', import.meta.url))
-const { chromium } = require('playwright-core')
+import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
 async function main() {

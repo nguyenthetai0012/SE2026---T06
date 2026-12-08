@@ -1,0 +1,8 @@
+{
+  "name": "app05-frontend-e2e",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.55.1"
+  }
+}

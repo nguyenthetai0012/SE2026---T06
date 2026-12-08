@@ -90,13 +90,15 @@ jobs:
       - name: Test Frontend against Backend API
         working-directory: src/frontend
         run: npm run test:integration
+      - name: Install browser test dependencies
+        working-directory: tests/e2e/frontend
+        run: npm ci
       - name: Check real API mode in Chrome
         working-directory: src/frontend
         run: |
-          npm install --prefix "$RUNNER_TEMP/app05-playwright" --no-save --package-lock=false playwright-core@1.55.1
           npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/app05-frontend.log 2>&1 &
           curl --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5173/
-          PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/app05-playwright" node ../../tests/e2e/frontend/real-api.mjs
+          node ../../tests/e2e/frontend/real-api.mjs
       - name: Show Backend log if integration fails
         if: failure()
         run: |
