@@ -62,6 +62,7 @@ describe('Dashboard pagination controls', () => {
     render(<AlertsPage repository={repository} />)
     await screen.findByTestId('alert-alert-0001')
     await user.selectOptions(screen.getByLabelText('Lọc cảnh báo theo tòa nhà'), 'BLD-A')
+    await waitFor(() => expect(screen.getByLabelText('Lọc cảnh báo theo thiết bị')).toBeEnabled())
     await user.selectOptions(screen.getByLabelText('Lọc cảnh báo theo thiết bị'), 'A-01')
     await waitFor(() => expect(get).toHaveBeenLastCalledWith(expect.objectContaining({ buildingId: 'BLD-A', deviceId: 'A-01', cursor: null })))
     await screen.findByTestId('alert-alert-0001')
