@@ -15,7 +15,7 @@ Không thay FLOW01–05/AC01–12 trong [dashboard.md](dashboard.md).
 UI tiếng Việt, giờ Asia/Ho_Chi_Minh, convert UTC lúc gửi API, ghi rõ timezone cạnh bộ lọc.
 Range không hợp lệ chặn submit và hiện lỗi field; không xóa kết quả cũ rồi giả vờ không có dữ liệu.
 Không có đăng nhập/CRUD registry/severity/ack trong MVP.
-History chart dùng dữ liệu đã tải; khi next_cursor!=null ghi rõ chưa tải hết và nút tải thêm; không ngụy tạo đường liên tục qua khoảng thiếu dữ liệu.
+Lịch sử dùng phân trang “Trang trước / Trang tiếp”; biểu đồ và bảng chỉ hiển thị dữ liệu của trang hiện tại. Khi `next_cursor` khác null, ghi rõ còn dữ liệu chưa tải và cho phép chuyển trang tiếp; không ngụy tạo đường liên tục qua khoảng thiếu dữ liệu. Sương chọn cách này cho MVP tại PR #40; chờ Tài và nhóm review trước khi coi thay đổi yêu cầu là đã thống nhất.
 Hiển thị energy=null là “Chưa có dữ liệu”, energy=0 là “0 kWh”; partial phải ghi “Điện năng ghi nhận — dữ liệu chưa đầy đủ”.
 Offline là nhãn trạng thái thiết bị, không phải lỗi mạng.
 
