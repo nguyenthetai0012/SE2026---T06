@@ -1,7 +1,7 @@
 # Backend API (bước 1B)
 
 Khung Backend theo [baseline MVP](../../docs/decisions/mvp-baseline.md): FastAPI + Pydantic 2, SQLAlchemy 2 + psycopg 3, Alembic, PostgreSQL 16.
-Phạm vi PR này: **schema DB, migration, seed registry, DTO/OpenAPI và các API đọc**. Chưa có worker ingestion MQTT, Docker Compose hay CI (bước 2B và 1D).
+Phạm vi: **schema DB, migration, seed registry, DTO/OpenAPI, các API đọc** (bước 1B) và **MQTT worker** (bước 2B, xem mục cuối). Chưa có Docker Compose (bước 1D).
 Contract: [`mvp-api.md`](../../docs/contracts/mvp-api.md); OpenAPI sinh từ code: [`mvp-openapi.json`](../../docs/contracts/mvp-openapi.json).
 
 ## Môi trường đã kiểm chứng
@@ -12,7 +12,7 @@ Contract: [`mvp-api.md`](../../docs/contracts/mvp-api.md); OpenAPI sinh từ cod
 | PostgreSQL | 16.15 | extension `btree_gist` 1.7 (gói contrib) |
 | Hệ điều hành | Windows 11 | kiểm chứng ngày 2026-11-12: migration, seed, pytest, `export_openapi.py --check` |
 
-Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. Docker/Compose/CI: **chưa xác minh** (bước 1D).
+Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. CI (Ubuntu, Python 3.12.16, PostgreSQL 16.15, Mosquitto 2.0.22): [Worker CI run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/47253835656) trên `df49edd`, 165 passed. Docker Compose: **chưa xác minh** (bước 1D).
 
 ## Chạy
 
@@ -75,8 +75,8 @@ Test dùng [`mvp-normal.json`](../../docs/testing/fixtures/mvp-normal.json) làm
 
 ## Chưa làm / chưa kiểm chứng
 
-- Worker ingestion (validation, idempotency, overlap ở tầng ứng dụng, alert sinh từ MQTT): bước 2B.
-- Dockerfile, Compose, CI: bước 1D (Ngọc). Test mới chạy cục bộ, chưa chạy trên CI.
+- MQTT worker: đã có; các phần chưa kiểm chứng ghi ở cuối tài liệu này.
+- Dockerfile, Compose: bước 1D (Ngọc), chưa có ở đây. CI cho Backend và worker: `.github/workflows/worker-ci.yml`.
 - Không có test tải; truy vấn chưa được đo trên dữ liệu lớn. Index theo thiết kế baseline, chưa có `EXPLAIN` trên dữ liệu thật.
 
 ## MQTT worker (bước 2B, issue #37)
@@ -91,7 +91,7 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả đã chạy trên bản gộp #48/#49 (2026-12-04, commit `2dbcba4`, Windows 11, **Python 3.11.9** trong venv chỉ cài bản ghim của `requirements-dev.txt`, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **165 passed, 0 skipped, 0 failed** (1 cảnh báo deprecation của Starlette về `httpx`), gồm 5 test live MQTT. Worker CI dùng Python 3.12; local chưa chạy với 3.12.
+Kết quả đã chạy cục bộ (2026-12-16, commit `7844490`, Windows 11, Python 3.12.10, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **171 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. Worker CI chưa chạy trên commit này.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
@@ -105,6 +105,6 @@ Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 Đã chạy với broker thật (2026-11-14, Linux, Mosquitto 2.0.18 cài từ apt, listener localhost, anonymous; PostgreSQL 16.15; chạy tay): publish QoS 1 các ca hợp lệ, duplicate, `MESSAGE_ID_CONFLICT`, `INTERVAL_OVERLAP`, JSON lỗi, `value` kiểu chuỗi, device lạ, topic lệch, late, out-of-order đều cho kết quả đúng; bản gửi lúc worker tắt được nhận sau khi bật lại (session bền); DB dừng giữa chừng thì không ACK, worker nối lại sau 5 giây và broker gửi lại, bản tin được ghi đúng một lần sau khi DB chạy lại.
 Lưu ý: Mosquitto chỉ giữ cờ retain khi gửi bản đã lưu cho subscriber mới (ngay sau subscribe); bản retained gửi tới subscriber đang online có cờ retain=false nên worker không thấy. Worker từ chối `RETAINED_MESSAGE` đúng khi nhận bản retained lúc (re)subscribe.
 
-Test tự động qua broker: `tests/integration/backend/test_worker_live_mqtt.py`, 5 test: duplicate/conflict/invalid, gửi khi worker tắt, lỗi DB rồi broker gửi lại, retained khi subscribe, device disabled. Cần lệnh `mosquitto` trong PATH, thiếu thì bỏ qua có lý do, đặt `REQUIRE_MQTT_BROKER=1` để coi là lỗi. Kịch bản dừng hẳn PostgreSQL giữa chừng mới chạy tay.
+Test tự động qua broker: `tests/integration/backend/test_worker_live_mqtt.py`, 6 test: duplicate/conflict/invalid, số vượt phạm vi không chặn thiết bị khác, gửi khi worker tắt, lỗi DB rồi broker gửi lại, retained khi subscribe, device disabled. Cần lệnh `mosquitto` trong PATH, thiếu thì bỏ qua có lý do, đặt `REQUIRE_MQTT_BROKER=1` để coi là lỗi. Kịch bản dừng hẳn PostgreSQL giữa chừng mới chạy tay.
 
 Chưa kiểm chứng: load, health endpoint của worker, Docker/Compose, broker có xác thực.
