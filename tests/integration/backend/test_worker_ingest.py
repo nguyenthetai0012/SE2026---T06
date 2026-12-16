@@ -142,6 +142,23 @@ def test_malformed_raw_payloads(db, raw, code):
     assert counts(db) == (0, 0)
 
 
+@pytest.mark.parametrize("number", [
+    "1e99999999999999999999",       # số mũ vượt phạm vi của Decimal: lỗi ngay khi chuyển số
+    "-1e99999999999999999999",
+    "1e-99999999999999999999",
+    "0e99999999999999999999",
+    "1e999999",                     # Decimal biểu diễn được nhưng vượt giới hạn lưu trữ
+])
+def test_number_with_extreme_exponent_is_invalid_value_without_side_effects(db, number):
+    # Ghép số vào JSON dạng chữ: json.dumps() không sinh được các số này.
+    raw = json.dumps(power(value=0)).replace('"value": 0', f'"value": {number}').encode()
+    assert number.encode() in raw
+    state = _device_state(db)
+    r = ingest(db, A01, raw, utc("2026-10-27T00:03:00Z"))
+    assert (r.status, r.code) == ("rejected", "INVALID_VALUE")
+    assert counts(db) == (0, 0) and _device_state(db) == state
+
+
 def test_topic_mismatch_unknown_device_and_retained(db):
     p = power()
     assert send(db, p, topic="campus/v1/BLD-B/A-01/readings").code == "TOPIC_MISMATCH"
