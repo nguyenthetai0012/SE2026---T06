@@ -12,7 +12,7 @@ Contract: [`mvp-api.md`](../../docs/contracts/mvp-api.md); OpenAPI sinh từ cod
 | PostgreSQL | 16.15 | extension `btree_gist` 1.7 (gói contrib) |
 | Hệ điều hành | Windows 11 | kiểm chứng ngày 2026-11-12: migration, seed, pytest, `export_openapi.py --check` |
 
-Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. CI (Ubuntu, Python 3.12.16, PostgreSQL 16.15, Mosquitto 2.0.22): [Worker CI run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/47253835656) trên `df49edd`, 165 passed. Docker Compose: **chưa xác minh** (bước 1D).
+Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. CI (Ubuntu, Python 3.12.16, PostgreSQL 16.15, Mosquitto 2.0.22): [Worker CI run #7](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49747260050) trên `17f3857`, 171 passed, 0 skipped. Docker Compose: **chưa xác minh** (bước 1D).
 
 ## Chạy
 
@@ -50,7 +50,7 @@ Biến môi trường: `DATABASE_URL` (bắt buộc, không có mặc định), 
 
 ```bash
 export TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@localhost:5432/energy_test'
-cd src/backend && pytest                  # 76 test contract trên PostgreSQL thật, schema dựng bằng Alembic
+cd src/backend && pytest                  # 171 test trên PostgreSQL thật (76 contract, 95 worker), schema dựng bằng Alembic
 python ../../tools/scripts/export_openapi.py --check   # file OpenAPI đã commit phải khớp app
 ```
 
@@ -91,7 +91,7 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả đã chạy cục bộ (2026-12-16, commit `7844490`, Windows 11, Python 3.12.10, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **171 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. Worker CI chưa chạy trên commit này.
+Kết quả đã chạy cục bộ (2026-12-16, commit `7844490`, Windows 11, Python 3.12.10, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA`): **171 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. [Worker CI run #7](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49747260050) (Linux, commit `17f3857`, cùng mã và test): **171 passed, 0 skipped, 0 failed**, gồm 6 test qua Mosquitto.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
