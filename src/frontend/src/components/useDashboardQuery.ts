@@ -8,12 +8,23 @@ export interface QueryState<T> {
   error?: RepositoryError
 }
 
-export function useDashboardQuery<T>(key: string, load: () => Promise<T>) {
+export function useDashboardQuery<T>(key: string, load: () => Promise<T>, pollMs?: number) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState<QueryState<T> & { key: string }>({ key, loading: true, refreshing: false })
 
   useEffect(() => {
     let active = true
+    let finished = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const schedule = () => {
+      if (timer !== undefined) clearTimeout(timer)
+      timer = undefined
+      if (active && finished && pollMs && document.visibilityState === 'visible') {
+        timer = setTimeout(() => setRevision((current) => current + 1), pollMs)
+      }
+    }
+    const onVisibilityChange = () => schedule()
+    if (pollMs) document.addEventListener('visibilitychange', onVisibilityChange)
     setState((current) => ({
       key,
       data: current.key === key ? current.data : undefined,
@@ -35,9 +46,16 @@ export function useDashboardQuery<T>(key: string, load: () => Promise<T>) {
         refreshing: false,
         error: repositoryError,
       }))
+    }).finally(() => {
+      finished = true
+      schedule()
     })
-    return () => { active = false }
-  }, [key, load, revision])
+    return () => {
+      active = false
+      if (timer !== undefined) clearTimeout(timer)
+      if (pollMs) document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [key, load, revision, pollMs])
 
   const retry = useCallback(() => setRevision((current) => current + 1), [])
   const current = state.key === key ? state : { key, loading: true, refreshing: false }

@@ -17,6 +17,7 @@ export function HistoryPage({ repository, deviceId }: { repository: DashboardRep
   const cursor = cursors[cursors.length - 1]
   const load = useCallback(() => repository.getReadings({ deviceId, metric, range, limit: 100, cursor }), [repository, deviceId, metric, range, cursor])
   const query = useDashboardQuery(`${filterKey}:${cursor ?? ''}`, load)
+  const refresh = () => cursor === null ? query.retry() : setPaging({ key: filterKey, cursors: [null] })
   const nextPage = (next: string) => setPaging({ key: filterKey, cursors: [...cursors, next] })
   const previousPage = () => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })
 
@@ -24,7 +25,7 @@ export function HistoryPage({ repository, deviceId }: { repository: DashboardRep
     <section aria-labelledby="history-title">
       <PageTitle id="history-title" eyebrow="LỊCH SỬ CẢM BIẾN" title={`Lịch sử · ${deviceId}`} description="Trục thời gian dùng thời điểm đo; dữ liệu đến trễ và sai thứ tự được gắn cờ theo phản hồi nguồn." action={<AppLink className="button button-quiet" to="/devices">← Danh sách thiết bị</AppLink>} />
       <div className="toolbar history-toolbar"><label className="filter-label">Thông số <select aria-label="Chọn thông số" value={metric} onChange={(event) => setMetric(event.target.value as Metric)}><option value="power_kw">Công suất</option><option value="energy_kwh">Điện năng</option></select></label><TimeRangeForm key={`${deviceId}-${metric}`} initial={range} onApply={setRange} /></div>
-      <QueryPanel state={query} retry={query.retry} isEmpty={(page) => page.items.length === 0} emptyText="Không có bản ghi phù hợp với thiết bị, thông số và khoảng thời gian đã chọn.">
+      <QueryPanel state={query} retry={query.retry} refresh={refresh} isEmpty={(page) => page.items.length === 0} emptyText="Không có bản ghi phù hợp với thiết bị, thông số và khoảng thời gian đã chọn.">
         {(page) => <HistoryResults readings={page.items} nextCursor={page.meta.nextCursor} range={range} />}
       </QueryPanel>
       <nav aria-label="Phân trang" className="toolbar">

@@ -33,7 +33,8 @@ export function AlertsPage({ repository }: { repository: DashboardRepository }) 
   const cursors = paging.key === filterKey ? paging.cursors : [null]
   const cursor = cursors[cursors.length - 1]
   const load = useCallback(() => repository.getAlerts({ buildingId: buildingId || undefined, deviceId: deviceId || undefined, cursor }), [repository, buildingId, deviceId, cursor])
-  const query = useDashboardQuery(`${filterKey}:${cursor ?? ''}`, load)
+  const query = useDashboardQuery(`${filterKey}:${cursor ?? ''}`, load, cursor === null ? 15000 : undefined)
+  const refresh = () => cursor === null ? query.retry() : setPaging({ key: filterKey, cursors: [null] })
   const nextPage = (next: string) => setPaging({ key: filterKey, cursors: [...cursors, next] })
   const previousPage = () => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })
 
@@ -43,7 +44,7 @@ export function AlertsPage({ repository }: { repository: DashboardRepository }) 
       <div className="toolbar"><label className="filter-label">Tòa nhà <select aria-label="Lọc cảnh báo theo tòa nhà" value={buildingId} onChange={(event) => { setBuildingId(event.target.value); setDeviceId('') }}><option value="">Tất cả tòa nhà</option><option value="BLD-A">Tòa nhà A</option><option value="BLD-B">Tòa nhà B</option></select></label><label className="filter-label">Thiết bị <select aria-label="Lọc cảnh báo theo thiết bị" value={deviceId} disabled={devices.loading || devices.refreshing || !!devices.error} onChange={(event) => setDeviceId(event.target.value)}><option value="">Tất cả thiết bị</option>{devices.data?.map((device) => <option key={device.deviceId} value={device.deviceId}>{device.deviceId}</option>)}</select></label></div>
       {(devices.loading || devices.refreshing) && <p role="status">Đang tải danh sách thiết bị…</p>}
       {devices.error && <p role="alert">Không thể tải danh sách thiết bị. <button type="button" onClick={devices.retry}>Thử tải lại thiết bị</button></p>}
-      <QueryPanel state={query} retry={query.retry} isEmpty={(page) => page.items.length === 0} emptyText="Không có cảnh báo trong phạm vi đã chọn.">
+      <QueryPanel state={query} retry={query.retry} refresh={refresh} isEmpty={(page) => page.items.length === 0} emptyText="Không có cảnh báo trong phạm vi đã chọn.">
         {(page) => (
           <div className="alert-list">
             {page.items.map((alert) => (

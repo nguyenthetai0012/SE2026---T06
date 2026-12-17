@@ -21,7 +21,7 @@ export function DevicesPage({ repository, initialBuildingId }: { repository: Das
   const cursors = paging.key === filterKey ? paging.cursors : [null]
   const cursor = cursors[cursors.length - 1]
   const load = useCallback(() => repository.getDevices({ buildingId: buildingId || undefined, cursor }), [repository, buildingId, cursor])
-  const query = useDashboardQuery(`${filterKey}:${cursor ?? ''}`, load)
+  const query = useDashboardQuery(`${filterKey}:${cursor ?? ''}`, load, cursor === null ? 15000 : undefined)
   const nextPage = (next: string) => setPaging({ key: filterKey, cursors: [...cursors, next] })
   const previousPage = () => setPaging({ key: filterKey, cursors: cursors.slice(0, -1) })
 
