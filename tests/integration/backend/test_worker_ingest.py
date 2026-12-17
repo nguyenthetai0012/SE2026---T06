@@ -5,6 +5,7 @@ Không cần broker: kiểm thẳng worker.ingest.ingest() và worker.consumer.h
 from __future__ import annotations
 
 import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
@@ -247,6 +248,31 @@ def test_database_failure_is_not_swallowed_and_not_acked(db, engine, monkeypatch
     monkeypatch.setattr("worker.consumer.ingest", boom)
     ack = handle(engine, stats, A01, json.dumps(power()).encode(), False)
     assert ack is False and stats.db_failures == 1 and counts(db) == (0, 0)
+
+
+def test_database_error_on_insert_does_not_log_payload(db, engine, monkeypatch, caplog):
+    # INSERT lỗi thật: SQLAlchemy ghép [parameters: ...] và PostgreSQL ghép DETAIL vào nội dung lỗi.
+    stats = Stats()
+    payload = power(value=12.345)
+    # Alembic (fixture engine) gọi fileConfig() trong tiến trình test và tắt các logger đã có.
+    monkeypatch.setattr(logging.getLogger("worker"), "disabled", False)
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE readings ADD CONSTRAINT test_insert_fails CHECK (value < 0) NOT VALID"))
+    try:
+        with caplog.at_level(logging.DEBUG, logger="worker"):
+            ack = handle(engine, stats, A01, json.dumps(payload).encode(), False)
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE readings DROP CONSTRAINT test_insert_fails"))
+
+    for name, leaked in (("message_id", payload["message_id"]), ("value", "12.345"), ("DETAIL", "Failing row")):
+        assert leaked not in caplog.text, f"log lộ {name}"
+    [record] = [r for r in caplog.records if r.name == "worker"]
+    assert record.levelno == logging.ERROR
+    for expected in ("IntegrityError", "CheckViolation", A01):
+        assert expected in record.getMessage()
+    assert ack is False and stats.db_failures == 1 and not stats.counts
+    assert counts(db) == (0, 0) and last_seen(db) is None
 
 
 def test_handle_acks_rejected_and_counts_by_code(db, engine):
