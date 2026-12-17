@@ -15,6 +15,7 @@ Một consumer MVP; registry/cấu hình được seed trước khi simulator ch
 3. Trong một transaction: kiểm tra idempotency và interval, lưu reading, cập nhật last_seen/latest_event_time, tạo alert nếu đủ điều kiện.
 4. Chỉ acknowledge thành công sau commit. DB lỗi: không ACK, reconnect/retry; bản tin đã commit mà ACK thất lạc được dedup.
 5. Invalid được loại và ACK để không lặp vô hạn; ghi mã lỗi và counter, không log nguyên payload/secrets.
+   Ngoại lệ ngoài dự kiến khi xử lý một bản tin (không phải lỗi DB, không phải invalid; issue #53): rollback, log ERROR chỉ gồm loại ngoại lệ và topic, tăng counter `unexpected_failures`, rồi ACK. Đây là ngoại lệ so với quy tắc "chỉ ACK sau commit" ở bước 4: bản tin đó bị mất, đổi lại một bản tin lỗi không chặn các thiết bị khác. Counter chưa có endpoint; cho tới khi worker có health endpoint thì chỉ thấy qua log. Ngoại lệ phát sinh ngoài `handle()` chưa được phủ. Trạng thái: đề xuất của Tài (phương án A), chờ nhóm xác nhận trên Issue #53 (hiện chưa có bình luận nào).
 6. API đọc DB, trả status/freshness theo server time, truy vấn thời gian/aggregate.
 7. UI gọi HTTP, hiển thị loading/data/empty/error, polling và retry.
 

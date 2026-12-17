@@ -5,6 +5,8 @@
 Quyết định MVP (chờ nhóm xác nhận): ACK thủ công SAU khi commit. Lỗi DB -> không ACK, ngắt rồi nối lại sau 5 giây để broker
 gửi lại (session bền, client_id cố định); bản gửi lại được chống trùng bằng idempotency.
 Bản tin bị từ chối (invalid/conflict) vẫn được ACK và chỉ đếm theo mã; không publish lỗi vào topic readings.
+Ngoại lệ ngoài dự kiến trong handle() (issue #53): log ERROR, đếm `unexpected_failures` rồi ACK. Đây là ngoại lệ so với
+"chỉ ACK sau commit": bản tin đó bị mất, đổi lại không chặn các thiết bị khác.
 Chưa có HTTP health endpoint; trạng thái hiện ghi qua log và bộ đếm `Stats`.
 """
 from __future__ import annotations
@@ -34,6 +36,7 @@ class Stats:
     def __init__(self) -> None:
         self.counts: Counter[str] = Counter()
         self.db_failures = 0
+        self.unexpected_failures = 0
         self.connected = False
 
     def note(self, status: str, code: str | None) -> None:
@@ -57,7 +60,7 @@ def mqtt_settings() -> dict:
 
 
 def handle(engine, stats: Stats, topic: str, payload: bytes, retained: bool, clock=None) -> bool:
-    """Xử lý một bản tin. Trả True nếu được phép ACK (đã commit hoặc bị từ chối có chủ đích)."""
+    """Xử lý một bản tin. Trả True nếu được phép ACK (đã commit, bị từ chối có chủ đích, hoặc bỏ vì ngoại lệ lạ)."""
     received_at = (clock or (lambda: datetime.now(timezone.utc)))()
     try:
         with Session(engine) as db:
@@ -66,6 +69,12 @@ def handle(engine, stats: Stats, topic: str, payload: bytes, retained: bool, clo
         stats.db_failures += 1
         log.exception("Lỗi DB khi xử lý bản tin; không ACK")
         return False
+    except Exception as exc:
+        # Để lọt ra ngoài thì luồng mạng paho dừng và mọi thiết bị mất dữ liệu. Session đã rollback khi thoát `with`.
+        # Không ghi str(exc) hay traceback: nội dung ngoại lệ có thể chứa payload.
+        stats.unexpected_failures += 1
+        log.error("unexpected %s topic=%s; đã bỏ bản tin (ACK)", type(exc).__name__, topic)
+        return True
     stats.note(result.status, result.code)
     if result.status == "rejected":
         log.warning("reject %s topic=%s", result.code, topic)
@@ -133,7 +142,8 @@ def run() -> int:
     finally:
         client.loop_stop()
         client.disconnect()
-        log.info("kết thúc; thống kê: %s, db_failures=%d", dict(stats.counts), stats.db_failures)
+        log.info("kết thúc; thống kê: %s, db_failures=%d, unexpected_failures=%d",
+                 dict(stats.counts), stats.db_failures, stats.unexpected_failures)
         engine.dispose()
     return 0
 

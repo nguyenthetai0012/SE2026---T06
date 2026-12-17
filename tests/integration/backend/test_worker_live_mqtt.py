@@ -22,6 +22,7 @@ import pytest
 from sqlalchemy import text
 
 BACKEND = Path(__file__).resolve().parents[3] / "src" / "backend"
+FAULTY_WORKER = Path(__file__).with_name("faulty_worker.py")
 
 
 def _free_port() -> int:
@@ -97,6 +98,7 @@ class Worker:
     def __init__(self, port: int, database_url: str, log_path: Path):
         self.env = {**os.environ, "DATABASE_URL": database_url, "MQTT_HOST": "127.0.0.1", "MQTT_PORT": str(port),
                     "MQTT_CLIENT_ID": f"test-{uuid.uuid4().hex[:8]}", "PYTHONPATH": str(BACKEND)}
+        self.args = ["-m", "worker.consumer"]
         self.proc: subprocess.Popen | None = None
         self.log_path = log_path
         self.log = ""
@@ -104,7 +106,7 @@ class Worker:
 
     def start(self):
         self._out = open(self.log_path, "ab")     # nối tiếp qua các lần start/stop của cùng một test
-        self.proc = subprocess.Popen([sys.executable, "-m", "worker.consumer"], cwd=BACKEND, env=self.env,
+        self.proc = subprocess.Popen([sys.executable, *self.args], cwd=BACKEND, env=self.env,
                                      stdout=self._out, stderr=subprocess.STDOUT)
         time.sleep(2.0)             # chờ kết nối + subscribe
         assert self.proc.poll() is None, "worker thoát sớm"
@@ -210,6 +212,25 @@ def test_live_unrepresentable_number_is_acked_and_does_not_block_other_devices(w
     assert wait_for(engine, "select count(*) from readings", 2) == 2                # bản lỗi không được ghi
     log = worker.stop()
     assert log.count("reject INVALID_VALUE") == 1, log                              # đã ACK nên không bị gửi lại
+
+
+def test_live_unexpected_error_is_acked_and_does_not_block_other_devices(worker, broker, engine):
+    # Quyết định 6 (issue #53): faulty_worker.py chạy worker thật nhưng ném RuntimeError chứa payload cho A-02.
+    worker.args = [str(FAULTY_WORKER), "A-02"]
+    worker.start()
+    bad = msg(device="A-02", value=4)
+    first = msg(device="B-01", building="BLD-B", value=3, event_time="2020-01-01T00:01:00Z")
+    publish(broker, [(topic(bad), bad, False), (topic(first), first, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    worker.stop()
+    worker.start()                                  # cùng MQTT_CLIENT_ID: bản chưa ACK sẽ được gửi lại ở đây
+    second = msg(device="B-01", building="BLD-B", value=4, event_time="2020-01-01T00:02:00Z")
+    publish(broker, [(topic(second), second, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 2) == 2
+    assert wait_for(engine, "select count(*) from readings", 2) == 2                # bản lỗi không được ghi
+    log = worker.stop()
+    assert log.count(f"unexpected RuntimeError topic={topic(bad)}") == 1, log       # đã ACK nên không bị gửi lại
+    assert bad["message_id"] not in log and "schema_version" not in log
 
 
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
