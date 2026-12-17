@@ -12,7 +12,7 @@ Contract: [`mvp-api.md`](../../docs/contracts/mvp-api.md); OpenAPI sinh từ cod
 | PostgreSQL | 16.15 | extension `btree_gist` 1.7 (gói contrib) |
 | Hệ điều hành | Windows 11 | kiểm chứng ngày 2026-11-12: migration, seed, pytest, `export_openapi.py --check` |
 
-Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. CI (Ubuntu, Python 3.12.16, PostgreSQL 16.15, Mosquitto 2.0.22): [Worker CI run #7](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49747260050) trên `17f3857`, 171 passed, 0 skipped. Docker Compose: **chưa xác minh** (bước 1D).
+Linux: đã chạy lại ngày 2026-11-14 (Python 3.13.18, PostgreSQL 16.15 cài trực tiếp, không Docker): `pytest` và `export_openapi.py --check` đều pass. CI (Ubuntu 26.04, Python 3.12.16, PostgreSQL 16.15, image `eclipse-mosquitto:2.0.22`): [Worker CI run #9](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49982462952) trên `cd0bd30`, 172 passed, 0 skipped, 0 failed, gồm 6 test qua Mosquitto. Docker Compose: **chưa xác minh** (bước 1D).
 
 ## Chạy
 
@@ -91,7 +91,7 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả đã chạy cục bộ (2026-12-17, mã có bản sửa log lỗi DB ở quyết định 2, Windows 11, Python 3.11.9, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA -p no:cacheprovider`): **172 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. Bản sửa này chưa chạy trên Python 3.12, Linux hay Worker CI. Trước bản sửa, [Worker CI run #7](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49747260050) (Linux, commit `17f3857`): **171 passed, 0 skipped, 0 failed**, gồm 6 test qua Mosquitto.
+Kết quả đã chạy cục bộ (do Claude Code chạy trên máy của Tài, chưa xác minh độc lập; 2026-12-17, mã có bản sửa log lỗi DB ở quyết định 2, Windows 11, Python 3.11.9, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA -p no:cacheprovider`): **172 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. [Worker CI run #9](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49982462952) trên `cd0bd30` (Ubuntu 26.04, Python 3.12.16, PostgreSQL 16.15, image `eclipse-mosquitto:2.0.22`; phiên bản Mosquitto lấy theo nhãn image): **172 passed, 0 skipped, 0 failed**, gồm 6 test qua Mosquitto.
 
 Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
 
