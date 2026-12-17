@@ -5,12 +5,13 @@ import { localInputToUtc, utcToLocalInput } from '../api/format'
 interface QueryPanelProps<T> {
   state: QueryState<T>
   retry: () => void
+  refresh?: () => void
   isEmpty: (data: T) => boolean
   emptyText: string
   children: (data: T) => ReactNode
 }
 
-export function QueryPanel<T>({ state, retry, isEmpty, emptyText, children }: QueryPanelProps<T>) {
+export function QueryPanel<T>({ state, retry, refresh = retry, isEmpty, emptyText, children }: QueryPanelProps<T>) {
   if (state.loading && state.data === undefined) {
     return <div className="state-card" role="status" aria-live="polite"><span className="spinner" />Đang tải dữ liệu…</div>
   }
@@ -35,7 +36,7 @@ export function QueryPanel<T>({ state, retry, isEmpty, emptyText, children }: Qu
         </div>
       )}
       {state.refreshing && <div className="refresh-note" role="status">Đang cập nhật…</div>}
-      {!state.error && !state.refreshing && <div className="query-refresh"><button type="button" className="button button-small" onClick={retry}>Tải mới</button></div>}
+      {!state.error && !state.refreshing && <div className="query-refresh"><button type="button" className="button button-small" onClick={refresh}>Tải mới</button></div>}
       {isEmpty(state.data)
         ? <div className="state-card state-empty" role="status"><span className="empty-mark">—</span><strong>Không có dữ liệu</strong><p>{emptyText}</p></div>
         : children(state.data)}

@@ -9,7 +9,7 @@ import { useDashboardQuery } from '../../components/useDashboardQuery'
 export function OverviewPage({ repository }: { repository: DashboardRepository }) {
   const [range] = useState(() => repository.getDefaultSummaryRange())
   const load = useCallback(() => repository.getSummary({ range }), [repository, range])
-  const query = useDashboardQuery(`summary:${range.start}:${range.end}`, load)
+  const query = useDashboardQuery(`summary:${range.start}:${range.end}`, load, 15000)
 
   return (
     <section aria-labelledby="overview-title">
