@@ -2,8 +2,8 @@
 
 Trạng thái: **ACCEPTED MỘT PHẦN** — PR #27 được merge vào `main` ngày 2026-10-31 (merge commit `43b5f24`; nội dung tại `1715546`). Bản đề xuất ban đầu ngày 2026-10-27.
 Xác nhận có bằng chứng trên PR #27: **Tài** (Backend: stack, model, aggregate, API; review và approve), **An** (interval energy, topic `campus/v1/{building_id}/{device_id}/readings`, chu kỳ 60 giây, idempotency, fixture; bình luận 2026-10-31).
-**Chưa có xác nhận trên PR:** **Sương** (DTO/state/mock đáp ứng AC01–12; đã đề xuất và sửa nội dung nhưng chưa ghi xác nhận) và **Ngọc** (test oracle, Compose/CI, secrets, báo cáo load). Tài đã chạy lại oracle thay cho bước kiểm tra này (xem bình luận QA trên #27), việc đó không thay xác nhận của Ngọc.
-Các lựa chọn mang tên của người chưa xác nhận vẫn là đề xuất cho đến khi họ xác nhận; có thể sửa bằng PR riêng. Mọi lệnh chạy trong tài liệu triển khai vẫn **chưa được kiểm chứng**.
+**Sương:** [đã rà ngày 03/12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) DTO/state/mock cho AC01–12 ở mức thiết kế và test hiện có; không xác nhận nghiệm thu end-to-end. **Ngọc:** chưa thấy xác nhận trên PR về test oracle, Compose/CI, secrets và báo cáo load. Tài đã chạy lại oracle (xem bình luận QA trên #27), việc đó không thay xác nhận của Ngọc.
+Các lựa chọn còn chờ xác nhận vẫn là đề xuất trong phạm vi tương ứng; có thể sửa bằng PR riêng. Lệnh và môi trường đã được kiểm chứng cần đối chiếu chứng cứ cụ thể, không mặc định mọi lệnh tích hợp đã chạy.
 
 ## 1. Phạm vi và nguồn
 
@@ -89,4 +89,4 @@ Tài điều phối review PR này; mỗi người rà đúng phần chuyên mô
 - Sương: dữ liệu đủ AC01–12, mock/real cùng DTO.
 - Ngọc: test oracle, compose, secrets và báo cáo load.
 Sau khi Tài ghi nhận thống nhất và merge, cập nhật trạng thái baseline thành Accepted và SHA phê duyệt. Không đánh dấu những ô trên đã được duyệt trước khi có bằng chứng.
-Ghi nhận ngày 2026-10-31: ô của Tài và An có bằng chứng; ô của Sương và Ngọc chưa có (xem trạng thái ở đầu tài liệu). Trạng thái chuyển thành Accepted đầy đủ khi hai xác nhận còn lại được ghi trên PR hoặc Issue.
+Ghi nhận: Tài và An có bằng chứng từ 31/10; Sương đã rà phạm vi Frontend ngày 03/12 như nêu ở đầu tài liệu. Ngọc vẫn cần xác nhận phạm vi QA; không suy ra baseline đã được chấp thuận đầy đủ hoặc đã nghiệm thu toàn hệ thống.

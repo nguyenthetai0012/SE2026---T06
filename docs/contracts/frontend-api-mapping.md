@@ -32,9 +32,9 @@ Trạng thái: đối chiếu triển khai Frontend với `docs/contracts/mvp-ap
 
 ## Cần xác nhận trong Issue #21
 
-- Tài xác nhận request/response, metadata và lỗi ở phía Backend.
-- An xác nhận ý nghĩa metric, thời gian đo/nhận và các cờ từ MQTT/Simulator.
+- Tài đã review stack, model và API trong [PR #27](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#pullrequestreview-5720561041); các điểm còn mở của Issue #21 tiếp tục cần nhóm đối chiếu.
+- An đã xác nhận interval energy, topic, chu kỳ và fixture trong [PR #27](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-6536700084); không suy ra đã xác nhận mọi chi tiết API.
 - Ngọc xác nhận fixture/oracle và cách kiểm thử tích hợp.
-- Sương xác nhận mapping màn hình/view model và hành vi mock/API nêu trong tài liệu này.
+- Sương đã [rà DTO/state/mock cho AC01–12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) ở mức thiết kế và test hiện có; chưa phải xác nhận end-to-end.
 
 Các mục trên mô tả đối chiếu triển khai hiện tại; chúng không tự thay thế phê duyệt contract qua PR.
