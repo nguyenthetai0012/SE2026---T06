@@ -6,6 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      backend_ready:
+        description: 'Run Backend QA after the real Backend is ready'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +51,7 @@ jobs:
 
   backend:
     name: Backend migration and API integration
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.backend_ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
