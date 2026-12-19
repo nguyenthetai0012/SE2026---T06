@@ -79,6 +79,27 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(ids[4].count('A-02'), 2)
         self.assertEqual(self.start + timedelta(minutes=5), datetime(2026, 10, 27, 0, 5, tzinfo=timezone.utc))
 
+    def test_load_profile_has_60_unique_readings_and_five_threshold_crossings(self):
+        batches = self.batches('load', 10)
+        self.assertEqual(len(batches), 10)
+        thresholds = {d['device_id']: d['power_threshold_kw'] for d in self.devices}
+        self.assertEqual(thresholds, {'A-01': 10, 'A-02': 10, 'B-01': 10})
+        ids = set()
+        crossings = 0
+        for batch in batches:
+            self.assertEqual(len(batch), 6)
+            pairs = set()
+            for _, raw, fresh in batch:
+                self.assertTrue(fresh)
+                p = json.loads(raw)
+                ids.add(p['message_id'])
+                pairs.add((p['device_id'], p['metric']))
+                if p['metric'] == 'power_kw' and p['value'] > thresholds[p['device_id']]:
+                    crossings += 1
+            self.assertEqual(pairs, {(d, m) for d in thresholds for m in ('power_kw', 'energy_kwh')})
+        self.assertEqual(len(ids), 60)
+        self.assertEqual(crossings, 5)
+
     def test_reject_insufficient_offline_cycles(self):
         with self.assertRaises(ValueError):
             self.batches('offline', 4)
