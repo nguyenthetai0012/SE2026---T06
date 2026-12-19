@@ -106,25 +106,45 @@ def test_unexpected_error_is_acked_counted_and_leaves_no_trace(db, engine, monke
     assert stats.counts["accepted"] == 1 and stats.unexpected_failures == 1
 
 
-def test_unexpected_failures_are_reported_when_worker_stops(db, database_url, monkeypatch, caplog):
-    # Chạy run() thật với client MQTT giả: giao một bản tin gây lỗi rồi gửi SIGTERM, dùng được trên cả Windows và Linux.
-    acked = []
+class _BadPayload:
+    def __bytes__(self):
+        raise RuntimeError("boom secret-payload")
+
+
+class _BadTopic:
+    payload, retain, mid, qos = b"{}", False, 7, 1
+
+    @property
+    def topic(self):
+        raise UnicodeDecodeError("utf-8", b"secret-payload", 0, 1, "boom")
+
+
+def _run_worker(monkeypatch, database_url, caplog, message, ack_error=None):
+    """Chạy run() thật với client MQTT giả: giao một bản tin, chờ vòng chính nối lại nếu cần, rồi SIGTERM."""
+    calls = SimpleNamespace(acked=[], reconnects=0)
 
     class FakeClient:
         def __init__(self, *_args, **_kwargs): pass
         def connect(self, *_args, **_kwargs): pass
         def disconnect(self): pass
         def loop_stop(self): pass
-        def ack(self, mid, qos): acked.append((mid, qos))
+
+        def ack(self, mid, qos):
+            if ack_error is not None:
+                raise ack_error
+            calls.acked.append((mid, qos))
+
+        def reconnect(self):
+            calls.reconnects += 1
 
         def loop_start(self):
-            self.on_message(self, None, SimpleNamespace(topic=A01, payload=b"{}", retain=False, mid=7, qos=1))
-            signal.raise_signal(signal.SIGTERM)
+            if calls.reconnects == 0:
+                self.on_message(self, None, message)        # ngoại lệ lọt ra đây sẽ làm test fail
+            if ack_error is None or calls.reconnects:
+                signal.raise_signal(signal.SIGTERM)
 
-    def boom(*_args, **_kwargs):
-        raise RuntimeError("boom")
     monkeypatch.setattr("paho.mqtt.client.Client", FakeClient)
-    monkeypatch.setattr("worker.consumer.ingest", boom)
+    monkeypatch.setattr("worker.consumer.RETRY_DELAY_SECONDS", 0)
     monkeypatch.setattr(logging.getLogger("worker"), "disabled", False)
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("MQTT_HOST", "127.0.0.1")
@@ -135,8 +155,35 @@ def test_unexpected_failures_are_reported_when_worker_stops(db, database_url, mo
     finally:
         for number, handler in handlers.items():
             signal.signal(number, handler)
-    assert acked == [(7, 1)]
-    assert "db_failures=0, unexpected_failures=1" in caplog.records[-1].getMessage()
+    return calls
+
+
+@pytest.mark.parametrize("message, error, logged_topic", [
+    (SimpleNamespace(topic=A01, payload=_BadPayload(), retain=False, mid=7, qos=1), "RuntimeError", A01),
+    (_BadTopic(), "UnicodeDecodeError", "<không đọc được>"),
+], ids=["payload", "topic"])
+def test_error_reading_message_is_acked_and_counted(db, database_url, monkeypatch, caplog, message, error, logged_topic):
+    calls = _run_worker(monkeypatch, database_url, caplog, message)
+    assert calls.acked == [(7, 1)] and calls.reconnects == 0
+    assert f"unexpected {error} topic={logged_topic}" in caplog.text
+    assert "thống kê: {}, db_failures=0, unexpected_failures=1" in caplog.records[-1].getMessage()
+    assert "boom" not in caplog.text and "secret-payload" not in caplog.text
+    assert counts(db) == (0, 0)
+
+
+def test_ack_error_after_commit_is_counted_and_reconnects(db, engine, database_url, monkeypatch, caplog):
+    body = json.dumps(power(value=12.345)).encode()
+    message = SimpleNamespace(topic=A01, payload=body, retain=False, mid=7, qos=1)
+    calls = _run_worker(monkeypatch, database_url, caplog, message, ack_error=RuntimeError(f"boom {body.decode()}"))
+    assert calls.acked == [] and calls.reconnects == 1               # nối lại để broker gửi lại bản chưa ACK
+    assert f"unexpected RuntimeError topic={A01}" in caplog.text
+    assert "thống kê: {'accepted': 1}, db_failures=0, unexpected_failures=1" in caplog.records[-1].getMessage()
+    for secret in ("boom", "12.345", "schema_version", json.loads(body)["message_id"]):
+        assert secret not in caplog.text
+    assert counts(db) == (1, 1)
+    stats = Stats()                                                  # bản gửi lại là duplicate, không ghi lần hai
+    assert handle(engine, stats, A01, body, False) is True
+    assert stats.counts == {"duplicate": 1} and counts(db) == (1, 1)
 
 
 def test_database_error_is_still_not_acked_or_counted_as_unexpected(db, engine, monkeypatch):

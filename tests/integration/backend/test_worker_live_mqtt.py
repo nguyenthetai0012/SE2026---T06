@@ -233,6 +233,28 @@ def test_live_unexpected_error_is_acked_and_does_not_block_other_devices(worker,
     assert bad["message_id"] not in log and "schema_version" not in log
 
 
+def test_live_ack_error_reconnects_and_redelivery_is_duplicate(worker, broker, engine):
+    # Lệnh ACK đầu tiên của A-02 ném ngoại lệ sau khi đã commit: worker phải nối lại, broker gửi lại, không ghi lần hai.
+    worker.args = [str(FAULTY_WORKER), "A-02", "ack"]
+    worker.start()
+    bad = msg(device="A-02", value=12)
+    publish(broker, [(topic(bad), bad, False)])
+    end = time.time() + 20                          # RETRY_DELAY_SECONDS = 5; chờ lần subscribe thứ hai
+    while time.time() < end and worker.log_path.read_bytes().count(b"subscribe campus/") < 2:
+        time.sleep(0.2)
+    good = msg(device="B-01", building="BLD-B", value=3)
+    publish(broker, [(topic(good), good, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    assert wait_for(engine, "select count(*) from readings where device_id='A-02'", 1) == 1
+    assert wait_for(engine, "select count(*) from alerts", 1) == 1
+    log = worker.stop()
+    assert log.count("subscribe campus/") == 2, log
+    assert log.count(f"unexpected RuntimeError topic={topic(bad)}") == 1, log
+    assert bad["message_id"] not in log and "schema_version" not in log
+    if sys.platform != "win32":                     # thống kê chỉ in khi dừng bằng SIGTERM (xem test đầu tiên)
+        assert "'duplicate': 1" in log and "'accepted': 2" in log and "unexpected_failures=1" in log, log
+
+
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
     worker.start()
     worker.stop()                                   # broker giữ session bền theo MQTT_CLIENT_ID cố định

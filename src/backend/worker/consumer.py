@@ -5,8 +5,9 @@
 Quyết định MVP (chờ nhóm xác nhận): ACK thủ công SAU khi commit. Lỗi DB -> không ACK, ngắt rồi nối lại sau 5 giây để broker
 gửi lại (session bền, client_id cố định); bản gửi lại được chống trùng bằng idempotency.
 Bản tin bị từ chối (invalid/conflict) vẫn được ACK và chỉ đếm theo mã; không publish lỗi vào topic readings.
-Ngoại lệ ngoài dự kiến trong handle() (issue #53): log ERROR, đếm `unexpected_failures` rồi ACK. Đây là ngoại lệ so với
-"chỉ ACK sau commit": bản tin đó bị mất, đổi lại không chặn các thiết bị khác.
+Ngoại lệ ngoài dự kiến khi xử lý bản tin (issue #53): log ERROR, đếm `unexpected_failures` rồi ACK. Đây là ngoại lệ so với
+"chỉ ACK sau commit": bản tin đó bị mất, đổi lại không chặn các thiết bị khác. Nếu chính lệnh ACK ném ngoại lệ thì không ACK
+được nữa: log, đếm rồi ngắt/nối lại như lỗi DB; bản gửi lại được chống trùng.
 Chưa có HTTP health endpoint; trạng thái hiện ghi qua log và bộ đếm `Stats`.
 """
 from __future__ import annotations
@@ -59,6 +60,12 @@ def mqtt_settings() -> dict:
     }
 
 
+def note_unexpected(stats: Stats, exc: Exception, topic: str, action: str) -> None:
+    # Không ghi str(exc) hay traceback: nội dung ngoại lệ có thể chứa payload.
+    stats.unexpected_failures += 1
+    log.error("unexpected %s topic=%s; %s", type(exc).__name__, topic, action)
+
+
 def handle(engine, stats: Stats, topic: str, payload: bytes, retained: bool, clock=None) -> bool:
     """Xử lý một bản tin. Trả True nếu được phép ACK (đã commit, bị từ chối có chủ đích, hoặc bỏ vì ngoại lệ lạ)."""
     received_at = (clock or (lambda: datetime.now(timezone.utc)))()
@@ -73,9 +80,7 @@ def handle(engine, stats: Stats, topic: str, payload: bytes, retained: bool, clo
         return False
     except Exception as exc:
         # Để lọt ra ngoài thì luồng mạng paho dừng và mọi thiết bị mất dữ liệu. Session đã rollback khi thoát `with`.
-        # Không ghi str(exc) hay traceback: nội dung ngoại lệ có thể chứa payload.
-        stats.unexpected_failures += 1
-        log.error("unexpected %s topic=%s; đã bỏ bản tin (ACK)", type(exc).__name__, topic)
+        note_unexpected(stats, exc, topic, "bỏ bản tin (ACK)")
         return True
     stats.note(result.status, result.code)
     if result.status == "rejected":
@@ -115,10 +120,21 @@ def run() -> int:
         log.warning("mất kết nối broker")
 
     def on_message(c, _u, msg):
-        if handle(engine, stats, msg.topic, bytes(msg.payload), bool(msg.retain)):
-            c.ack(msg.mid, msg.qos)
-        else:
-            retry.set()             # không ACK; vòng chính ngắt rồi nối lại để broker gửi lại các bản chưa ACK
+        # Không để ngoại lệ nào lọt ra: paho ném tiếp và luồng mạng dừng, mọi thiết bị mất dữ liệu (issue #53).
+        topic = "<không đọc được>"
+        try:
+            topic = msg.topic       # paho giải mã UTF-8 tại đây, có thể ném UnicodeDecodeError
+            may_ack = handle(engine, stats, topic, bytes(msg.payload), bool(msg.retain))
+        except Exception as exc:
+            note_unexpected(stats, exc, topic, "bỏ bản tin (ACK)")
+            may_ack = True
+        if may_ack:
+            try:
+                c.ack(msg.mid, msg.qos)
+                return
+            except Exception as exc:
+                note_unexpected(stats, exc, topic, "không gửi được ACK, sẽ nối lại")
+        retry.set()                 # chưa ACK; vòng chính ngắt rồi nối lại để broker gửi lại các bản chưa ACK
 
     client.on_connect, client.on_disconnect, client.on_message = on_connect, on_disconnect, on_message
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
