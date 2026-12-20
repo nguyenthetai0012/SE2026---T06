@@ -5,7 +5,7 @@ Nguồn: [Issue #12](https://github.com/nguyenthetai0012/SE2026---T06/issues/12)
 
 ## Trạng thái nguồn và các giả định cô lập
 
-PR #27 đã merge vào `main`; [baseline](../decisions/mvp-baseline.md) được chấp nhận một phần, không đồng nghĩa mọi thành viên đã xác nhận toàn bộ contract. [Sương đã rà DTO/state/mock cho AC01–12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) ở mức thiết kế và test hiện có, không phải nghiệm thu end-to-end; xác nhận QA của Ngọc vẫn còn chờ. Vì vậy:
+PR #27 đã merge vào `main`; [baseline](../decisions/mvp-baseline.md) được chấp nhận một phần, không đồng nghĩa mọi thành viên đã xác nhận toàn bộ contract. [Sương đã rà DTO/state/mock cho AC01–12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) ở mức thiết kế và test hiện có, không phải nghiệm thu end-to-end. [Ngọc đã rà phần QA](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7868671203), nhưng E2E, load và chạy từ checkout sạch vẫn chưa được xác minh. Vì vậy:
 
 - Frontend dùng DTO snake_case theo [mvp-api.md](../contracts/mvp-api.md) trong `src/api/dto.ts`; trạng thái phê duyệt theo baseline.
 - `src/api/mapper.ts` là nơi duy nhất đổi wire DTO sang view model camelCase cho giao diện.

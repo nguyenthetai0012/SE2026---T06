@@ -34,7 +34,7 @@ Trạng thái: đối chiếu triển khai Frontend với `docs/contracts/mvp-ap
 
 - Tài đã review stack, model và API trong [PR #27](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#pullrequestreview-5720561041); các điểm còn mở của Issue #21 tiếp tục cần nhóm đối chiếu.
 - An đã xác nhận interval energy, topic, chu kỳ và fixture trong [PR #27](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-6536700084); không suy ra đã xác nhận mọi chi tiết API.
-- Ngọc xác nhận fixture/oracle và cách kiểm thử tích hợp.
+- Ngọc đã [rà fixture/oracle, Compose/QA và secrets](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7868671203); E2E toàn luồng, load và chạy từ checkout sạch vẫn chờ kiểm chứng.
 - Sương đã [rà DTO/state/mock cho AC01–12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) ở mức thiết kế và test hiện có; chưa phải xác nhận end-to-end.
 
 Các mục trên mô tả đối chiếu triển khai hiện tại; chúng không tự thay thế phê duyệt contract qua PR.
