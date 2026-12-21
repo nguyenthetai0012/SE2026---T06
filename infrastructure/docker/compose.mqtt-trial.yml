@@ -1,0 +1,83 @@
+name: app05-mqtt-trial
+services:
+  db:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_DB: app05_trial
+      POSTGRES_USER: app05_trial
+      POSTGRES_PASSWORD: disposable-local-only
+      TZ: UTC
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U app05_trial -d app05_trial']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: [CMD, mosquitto_pub, -h, localhost, -t, trial/health, -n, -q, '1']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    image: app05-mqtt-trial-backend:local
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://app05_trial:disposable-local-only@db:5432/app05_trial
+      TZ: UTC
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 30s
+  worker:
+    image: app05-mqtt-trial-backend:local
+    command: [python, -m, worker.consumer]
+    environment:
+      DATABASE_URL: postgresql+psycopg://app05_trial:disposable-local-only@db:5432/app05_trial
+      MQTT_HOST: mqtt
+      MQTT_PORT: '1883'
+      TZ: UTC
+    depends_on:
+      backend:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+  frontend:
+    image: app05-mqtt-trial-frontend:local
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+      args:
+        VITE_DATA_MODE: api
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - '127.0.0.1:18081:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+  simulator:
+    image: app05-mqtt-trial-backend:local
+    profiles: [simulator]
+    working_dir: /repo
+    volumes:
+      - ../..:/repo:ro
+    environment:
+      MQTT_HOST: mqtt
+      MQTT_PORT: '1883'
+      TZ: UTC
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    entrypoint: [python, -m, src.simulator.simulator]
+    command: [--mode, normal, --cycles, '1', --seed, '42']
