@@ -192,6 +192,26 @@ def test_live_valid_duplicate_conflict_and_invalid(worker, broker, engine):
         assert "'duplicate': 1" in log and "'accepted': 2" in log, log
 
 
+def test_live_unrepresentable_number_is_acked_and_does_not_block_other_devices(worker, broker, engine):
+    # Trước đây số này ném decimal.InvalidOperation làm chết luồng mạng paho: worker ngừng nhận mọi thiết bị, và broker
+    # gửi lại bản chưa ACK sau mỗi lần khởi động.
+    worker.start()
+    bad = msg(value=0)
+    raw = json.dumps(bad).replace('"value": 0', '"value": 1e99999999999999999999')
+    assert "1e99999999999999999999" in raw
+    first = msg(device="B-01", building="BLD-B", value=3, event_time="2020-01-01T00:01:00Z")
+    publish(broker, [(topic(bad), raw, False), (topic(first), first, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    worker.stop()
+    worker.start()                                  # cùng MQTT_CLIENT_ID: bản chưa ACK sẽ được gửi lại ở đây
+    second = msg(device="B-01", building="BLD-B", value=4, event_time="2020-01-01T00:02:00Z")
+    publish(broker, [(topic(second), second, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 2) == 2
+    assert wait_for(engine, "select count(*) from readings", 2) == 2                # bản lỗi không được ghi
+    log = worker.stop()
+    assert log.count("reject INVALID_VALUE") == 1, log                              # đã ACK nên không bị gửi lại
+
+
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
     worker.start()
     worker.stop()                                   # broker giữ session bền theo MQTT_CLIENT_ID cố định

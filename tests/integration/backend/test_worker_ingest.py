@@ -5,6 +5,7 @@ Không cần broker: kiểm thẳng worker.ingest.ingest() và worker.consumer.h
 from __future__ import annotations
 
 import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
@@ -142,6 +143,23 @@ def test_malformed_raw_payloads(db, raw, code):
     assert counts(db) == (0, 0)
 
 
+@pytest.mark.parametrize("number", [
+    "1e99999999999999999999",       # số mũ vượt phạm vi của Decimal: lỗi ngay khi chuyển số
+    "-1e99999999999999999999",
+    "1e-99999999999999999999",
+    "0e99999999999999999999",
+    "1e999999",                     # Decimal biểu diễn được nhưng vượt giới hạn lưu trữ
+])
+def test_number_with_extreme_exponent_is_invalid_value_without_side_effects(db, number):
+    # Ghép số vào JSON dạng chữ: json.dumps() không sinh được các số này.
+    raw = json.dumps(power(value=0)).replace('"value": 0', f'"value": {number}').encode()
+    assert number.encode() in raw
+    state = _device_state(db)
+    r = ingest(db, A01, raw, utc("2026-10-27T00:03:00Z"))
+    assert (r.status, r.code) == ("rejected", "INVALID_VALUE")
+    assert counts(db) == (0, 0) and _device_state(db) == state
+
+
 def test_topic_mismatch_unknown_device_and_retained(db):
     p = power()
     assert send(db, p, topic="campus/v1/BLD-B/A-01/readings").code == "TOPIC_MISMATCH"
@@ -230,6 +248,31 @@ def test_database_failure_is_not_swallowed_and_not_acked(db, engine, monkeypatch
     monkeypatch.setattr("worker.consumer.ingest", boom)
     ack = handle(engine, stats, A01, json.dumps(power()).encode(), False)
     assert ack is False and stats.db_failures == 1 and counts(db) == (0, 0)
+
+
+def test_database_error_on_insert_does_not_log_payload(db, engine, monkeypatch, caplog):
+    # INSERT lỗi thật: SQLAlchemy ghép [parameters: ...] và PostgreSQL ghép DETAIL vào nội dung lỗi.
+    stats = Stats()
+    payload = power(value=12.345)
+    # Alembic (fixture engine) gọi fileConfig() trong tiến trình test và tắt các logger đã có.
+    monkeypatch.setattr(logging.getLogger("worker"), "disabled", False)
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE readings ADD CONSTRAINT test_insert_fails CHECK (value < 0) NOT VALID"))
+    try:
+        with caplog.at_level(logging.DEBUG, logger="worker"):
+            ack = handle(engine, stats, A01, json.dumps(payload).encode(), False)
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE readings DROP CONSTRAINT test_insert_fails"))
+
+    for name, leaked in (("message_id", payload["message_id"]), ("value", "12.345"), ("DETAIL", "Failing row")):
+        assert leaked not in caplog.text, f"log lộ {name}"
+    [record] = [r for r in caplog.records if r.name == "worker"]
+    assert record.levelno == logging.ERROR
+    for expected in ("IntegrityError", "CheckViolation", A01):
+        assert expected in record.getMessage()
+    assert ack is False and stats.db_failures == 1 and not stats.counts
+    assert counts(db) == (0, 0) and last_seen(db) is None
 
 
 def test_handle_acks_rejected_and_counts_by_code(db, engine):

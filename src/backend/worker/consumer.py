@@ -62,9 +62,11 @@ def handle(engine, stats: Stats, topic: str, payload: bytes, retained: bool, clo
     try:
         with Session(engine) as db:
             result = ingest(db, topic, payload, received_at, retained)
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
         stats.db_failures += 1
-        log.exception("Lỗi DB khi xử lý bản tin; không ACK")
+        # Không ghi str(exc) hay traceback: SQLAlchemy ghép tham số SQL và PostgreSQL ghép DETAIL, đều chứa dữ liệu bản tin.
+        log.error("Lỗi DB %s (%s) topic=%s; không ACK",
+                  type(exc).__name__, type(getattr(exc, "orig", None)).__name__, topic)
         return False
     stats.note(result.status, result.code)
     if result.status == "rejected":
