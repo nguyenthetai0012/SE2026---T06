@@ -1,182 +1,300 @@
-# Công việc tuần 1–3 — Nguyễn Thị Hồng Ngọc
+# Báo cáo QA và bàn giao — Nguyễn Thị Hồng Ngọc
 
-Ngày ghi nhận: **05/11/2026**, theo múi giờ Asia/Ho_Chi_Minh. Vai trò: Quality, Security & DevOps.
+**Vai trò:** TV4 — Quality, Security & DevOps
+**Ngày cập nhật:** 21/12/2026
+**Repository:** `nguyenthetai0012/SE2026---T06`
+**Branch công việc:** `feat/ngoc-qa-devops`
 
-> Cập nhật 03/12/2026: nội dung bên dưới mô tả **kết quả lịch sử** tại các
-> snapshot được nêu, không phải trạng thái checkout hiện tại. Backend và
-> Frontend đã vào main qua PR #30 và #29. Trên PR #35 commit `882590a`,
-> [QA run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44044222047)
-> chạy migration, seed và API integration trên PostgreSQL: 83 test đạt, không
-> skip, theo review của Tài. Workflow QA ở commit đó chạy Backend trên PR vào
-> main, push main và dispatch; không còn chỉ chạy khi dispatch. Các lệnh
-> snapshot và đường dẫn `/private/tmp` phía dưới là bằng chứng lịch sử, không
-> phải hướng dẫn khuyến nghị hiện tại. Để chạy checkout hiện tại, xem
-> [hướng dẫn local](../architecture/local-development.md). Recheck cục bộ PR #51
-> tại code commit `83926a3` trên Windows, ngày 03/12/2026: `check_repo.py` đạt,
-> 9 contract tests đạt, `compileall` và `git diff --check` đạt. Backend QA chạy
-> qua Docker: build image trực tiếp, PostgreSQL 16.15 tạm (`db-test`/tmpfs),
-> Python 3.12.12 trong container; 83 test đạt, 0 skip, 1 cảnh báo deprecation.
-> `dev.py config`, khởi động DB/MQTT và smoke đạt với `MQTT_PORT=18883`; smoke
-> chỉ kiểm tra SELECT và publish/subscribe, không chứng minh ingestion.
-> Frontend Vitest đạt 10 test trên Node 26.14.0, nằm ngoài dải Node 22.x khai
-> báo trong `package.json`. Backend runner hiện build Dockerfile trực tiếp rồi
-> chạy service Compose không có `--build` để tránh lỗi additional privileges
-> ở đường dẫn OneDrive. Container QA đã được dọn, hai named volume DB/MQTT được
-> giữ nguyên. CI chưa chạy trên commit này; PR #51 target `feat/ngoc-qa-devops`
-> trong khi QA workflow chỉ lọc pull request vào `main`. Kết quả QA run #5 vẫn
-> chỉ thuộc SHA `882590a`. Chưa chứng minh worker ingestion, Dashboard hay E2E.
+> **Lưu ý về bằng chứng:** Các kết quả bên dưới thuộc những commit, workflow run và môi trường khác nhau. Không được hiểu chúng là kết quả của một lần kiểm thử end-to-end trên cùng một revision tích hợp cuối cùng.
 
-## 1. Căn cứ và phạm vi
+## 1. Phạm vi công việc
 
-Đối chiếu phần Ngọc — TV4 trong tài liệu nguồn `APP05_PhanCong_Theo_CauTruc_Repo_KetHop_CapNhat.docx` do nhóm cung cấp ngoài repo:
+Các hạng mục QA/DevOps được thực hiện:
 
-| Tuần | Phân công nguồn | Phần đã triển khai | Phần còn phụ thuộc |
-| --- | --- | --- | --- |
-| 1 | CI, Docker/dev scripts, Issue/PR templates, checklist branch, kiểm tra khởi chạy sạch | Workflow QA; PostgreSQL/MQTT; script init/config/up/smoke/down; hai mẫu Issue, một mẫu PR và checklist branch | Workflow chưa chạy trên GitHub; quản trị viên chưa bật branch protection; chưa có full-stack demo trong checkout này |
-| 2 | Contract tests, replay/duplicate, đưa checks vào CI | Contract fixture checks có thể chạy ngay; suite MQTT thật đã viết và từ chối chạy thiếu worker | Chưa có worker nên chưa chứng minh ingestion/replay/duplicate đến DB |
-| 3 | Migration, API integration, event-time, chỉ mục/query behavior | Chạy Backend thật từ snapshot riêng; bổ sung 7 bài kiểm tra migration/seed/index/query/API | Backend snapshot chưa được nhập vào nhánh hiện tại; cần chạy lại trên commit tích hợp cuối |
+- Thiết lập Docker Compose cho PostgreSQL và MQTT phục vụ phát triển, kiểm thử.
+- Xây dựng script hỗ trợ khởi tạo và quản lý môi trường local.
+- Xây dựng workflow QA và các kiểm tra tự động.
+- Bổ sung kiểm thử contract, migration, seed, index, API và database query.
+- Chuẩn bị kiểm thử MQTT ingestion với worker thật.
+- Ghi nhận bằng chứng kiểm thử, giới hạn và các phụ thuộc tích hợp.
 
-Phần QA dùng stack đã được đề xuất trong [baseline](../decisions/mvp-baseline.md), không tự thay đổi contract hay ghi baseline thành Accepted. Kết quả trên snapshot không thay thế review/merge của nhóm. Không đưa code Backend, worker hay simulator mới vào `src/` trong thay đổi này.
+Backend và Frontend đã được tích hợp vào `main` qua PR #30 và PR #29. Worker và Simulator có các PR, revision và workflow riêng; cần đối chiếu revision trước khi kết luận về tích hợp toàn hệ thống.
 
-## 2. Tuần 1 — Môi trường và quy trình
+## 2. Môi trường QA và cách chạy local
 
-Các file chính:
+### 2.1. Thành phần hạ tầng
 
-- [Compose PostgreSQL/MQTT](../../infrastructure/docker/compose.yml), [cấu hình broker](../../infrastructure/docker/mosquitto.conf).
-- [Script môi trường dev](../../tools/scripts/dev.py), [.env.example](../../.env.example).
-- [Workflow QA](../../.github/workflows/qa.yml).
-- [Mẫu công việc](../../.github/ISSUE_TEMPLATE/task.md), [mẫu báo lỗi](../../.github/ISSUE_TEMPLATE/bug.md), [mẫu PR](../../.github/PULL_REQUEST_TEMPLATE.md).
-- [Checklist branch](ngoc-branch-checklist.md).
+Compose chính hiện khởi chạy:
 
-Chạy từ thư mục gốc repo, cần Python 3 và Docker Desktop/Compose v2 đang hoạt động:
+- `db`: PostgreSQL.
+- `mqtt`: Mosquitto.
 
-```bash
-python3 tools/scripts/dev.py init
-python3 tools/scripts/dev.py config
-python3 tools/scripts/dev.py up
-python3 tools/scripts/dev.py smoke
-python3 tools/scripts/dev.py status
-```
+Compose QA bổ sung môi trường database tạm và backend QA runner:
 
-`init` tạo `.env` bằng mật khẩu ngẫu nhiên, không in mật khẩu và không ghi đè file đang có. Không commit `.env`. `config` chỉ xác nhận cấu hình hợp lệ, không in nội dung đã nội suy secrets.
+- `db-test`: PostgreSQL riêng cho kiểm thử, sử dụng tmpfs.
+- `backend-qa`: chạy backend integration tests.
 
-Project Docker là `app05-ngoc-qa`; database dev là `app05_qa`, không publish cổng DB ra host. MQTT chỉ publish `127.0.0.1:1883`. Nếu cổng bận, đổi `MQTT_PORT` trong `.env` rồi chạy lại. Container ứng dụng tương lai dùng hostname `db`/`mqtt` trong mạng Compose này. Broker hiện cho anonymous trong môi trường local tin cậy; chưa dùng cho public deployment.
+Compose hiện tại chưa khởi chạy đầy đủ API, Worker, Simulator và Frontend trong cùng một full-stack environment.
 
-Healthcheck DB dùng `pg_isready`; broker dùng publish QoS 1. Smoke thực hiện `SELECT 1` và publish/subscribe một topic QA ngẫu nhiên, rồi xóa retained probe. Topic này nằm ngoài `campus/v1/.../readings` và không giả làm dữ liệu ingestion.
+Các file liên quan:
 
-Dừng môi trường, giữ lại volumes:
+- `infrastructure/docker/compose.yml`
+- `infrastructure/docker/compose.backend-qa.yml`
+- `infrastructure/docker/mosquitto.conf`
+- `tools/scripts/dev.py`
+- `.env.example`
+- `.github/workflows/qa.yml`
+
+### 2.2. Lệnh chạy môi trường
+
+Chạy từ thư mục gốc repository:
 
 ```bash
-python3 tools/scripts/dev.py down
+python tools/scripts/dev.py init
+python tools/scripts/dev.py config
+python tools/scripts/dev.py up
+python tools/scripts/dev.py smoke
+python tools/scripts/dev.py status
 ```
 
-Không dùng `down -v` theo mặc định. Đây là hướng dẫn hạ tầng QA, chưa phải hướng dẫn chạy toàn bộ ứng dụng.
-
-## 3. Tuần 2 — Contract và replay
-
-### Kiểm tra fixture chạy ngay
+Dừng môi trường:
 
 ```bash
-python3 tools/scripts/check_repo.py
-python3 -m unittest discover -s tests/integration -p 'test_contract_*.py' -v
+python tools/scripts/dev.py down
 ```
 
-[Bộ kiểm tra fixture](../../tests/integration/test_contract_fixtures.py) dùng [oracle QA](../../tests/integration/qa_contract.py) độc lập với Backend để kiểm tra JSON/schema đề xuất: trường bắt buộc, kiểu giá trị, timestamp UTC, topic/registry, interval, JSON key trùng, kích thước payload và các biên liên quan.
+`dev.py` quản lý việc truyền cấu hình `.env` cho Compose. Nếu chạy Docker Compose trực tiếp, cần chỉ định `--env-file .env` khi phù hợp.
 
-Fixture nền được đối chiếu bằng Decimal: 12 readings duy nhất, 2 alerts kỳ vọng, BLD-A 0.6 kWh, BLD-B 0.1 kWh và coverage 1. Đây là xác minh dữ liệu kiểm thử, **không phải bằng chứng worker xử lý được 12 readings**. Oracle này không được import vào mã nguồn sản phẩm làm validator thay cho Backend.
+Không commit `.env` hoặc mật khẩu local. Không dùng `down -v` nếu chưa có chủ đích xóa dữ liệu trong volumes.
 
-### Kiểm thử MQTT thật đã chuẩn bị
+### 2.3. Giới hạn smoke test
 
-[Suite MQTT](../../tests/integration/test_live_mqtt.py) có 5 tình huống: power hợp lệ, replay duplicate, duplicate với JSON đổi thứ tự key, xung đột message ID và value sai kiểu. Suite publish thật qua broker rồi kiểm tra DB thật; không có fake consumer hoặc loader thay worker.
+Smoke test xác minh:
 
-Trước khi chạy, Tài/An cần cung cấp worker thật, migration và seed trong DB `app05_qa`, kết nối đúng broker của project QA. A-01 phải enabled, thuộc BLD-A, period 60 giây, threshold 10 kW. Chỉ sau khi xác minh worker đã chạy mới dùng:
+- PostgreSQL có thể thực hiện `SELECT 1`.
+- MQTT broker có thể publish/subscribe probe message.
 
-```bash
-QA_MQTT_WORKER_READY=1 python3 -m unittest discover -s tests/integration -p 'test_live_mqtt.py' -v
+Smoke test không chứng minh:
+
+- Worker ingestion hoạt động.
+- API hoạt động qua HTTP server thực.
+- Frontend kết nối API thành công.
+- Toàn bộ pipeline MQTT → Worker → Database → API → Dashboard hoạt động.
+
+## 3. QA workflow và bằng chứng kiểm thử
+
+### 3.1. QA run #5
+
+**Workflow:** QA
+**Run:** [QA run #5](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/44044222047)
+**Commit:** `882590a`
+
+Kết quả được ghi nhận:
+
+| Hạng mục | Kết quả |
+|---|---|
+| Backend tests | 83 passed |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| PostgreSQL | 16.15 |
+| Python trong container | 3.12.12 |
+| Test API | FastAPI TestClient |
+| Artifact | `backend-qa-evidence` |
+
+Bộ kiểm thử bao gồm backend integration tests hiện có và các kiểm thử QA bổ sung.
+
+Đây là bằng chứng cho revision `882590a`, không tự động chứng minh revision mới hơn cũng có kết quả giống hệt.
+
+### 3.2. PR checks
+
+Các kiểm tra đã được ghi nhận xanh trên PR #35 ở revision trước đó:
+
+- QA/Backend migration and API integration.
+- QA/Documents and MQTT fixtures.
+- QA/PostgreSQL and MQTT smoke.
+- Frontend CI/frontend.
+
+Khi thay đổi code hoặc workflow, cần kiểm tra lại trạng thái checks trên đúng commit mới nhất của PR #35.
+
+### 3.3. Kiểm thử bổ sung trên môi trường local
+
+Các bằng chứng trước đây được ghi nhận:
+
+- `check_repo.py`: PASS.
+- Contract tests: 9 tests PASS.
+- Backend QA qua Docker: 83 tests PASS, 0 skipped.
+- `dev.py config`: PASS.
+- Khởi động PostgreSQL/MQTT: PASS.
+- Smoke test PostgreSQL/MQTT: PASS.
+- Frontend Vitest: 10 tests PASS trên môi trường Node 26.14.0.
+
+Lưu ý: Frontend test được chạy trên Node 26.14.0, không phải Node 22.x đã khai báo trong `package.json`. Cần kiểm tra lại trên phiên bản Node được project hỗ trợ khi chuẩn hóa môi trường CI.
+
+## 4. Migration, seed và database
+
+Các kiểm thử QA bổ sung trong:
+
+`tests/integration/qa_backend/test_ngoc_week3.py`
+
+Các nội dung được kiểm tra:
+
+1. Migration downgrade về `base`, upgrade lên `head`, sau đó chạy upgrade lần nữa.
+2. Xác nhận revision hiện tại trong `alembic_version` khớp với Alembic head.
+3. Seed chạy lặp lại không tạo bản ghi registry trùng.
+4. Seed không làm mất readings hiện có.
+5. Kiểm tra các index cần thiết cho devices, readings và alerts.
+6. Kiểm tra history query, thứ tự event-time và pagination.
+7. Kiểm tra response envelope và validation của API.
+
+Migration test sử dụng:
+
+```python
+expected_head = ScriptDirectory.from_config(cfg).get_current_head()
+assert expected_head is not None
 ```
 
-Suite ghi dữ liệu tổng hợp UUID mới vào DB QA. Mỗi ca replay dùng bản tin hợp lệ làm mốc xác nhận consumer đã xử lý đến đoạn cần kiểm tra, dựa trên một worker MVP xử lý tuần tự cùng topic. Cửa sổ đợi 15 giây là timeout của bài kiểm tra, không phải SLA. Nếu triển khai worker xử lý song song thì cần điều chỉnh cơ chế xác nhận trước khi dùng suite này làm gate.
+Sau đó so sánh revision trong `alembic_version` với `expected_head`, thay vì hardcode revision `0001`.
 
-Chưa bao phủ đầy đủ mọi lỗi ingestion hoặc chứng minh duplicate không refresh `last_seen`: cần mở rộng kiểm tra theo worker thực tế và counter/điểm đồng bộ của nó. Thiếu worker/schema phải báo BLOCKED/lỗi với exit khác 0; không skip để tạo kết quả xanh.
+Backend API tests sử dụng FastAPI TestClient kết hợp PostgreSQL. Đây là kiểm thử ở tầng API/database, không phải kiểm thử HTTP qua reverse proxy hoặc trình duyệt.
 
-## 4. Tuần 3 — Migration, API và query
+## 5. Contract và MQTT ingestion
 
-### Chạy trên Backend trong checkout hiện tại
+### 5.1. Contract fixture
 
-```bash
-python3 tools/scripts/backend_qa.py
-```
+Bộ kiểm tra contract được sử dụng để xác minh:
 
-Lệnh kiểm tra mã nguồn cần thiết trước khi chạy Docker. Nếu Backend chưa tồn tại, trả exit 2 kèm danh sách file thiếu. Không tạo Backend giả để vượt qua preflight.
+- Trường bắt buộc và kiểu dữ liệu.
+- Timestamp và định dạng UTC.
+- Topic và registry.
+- JSON key trùng.
+- Kích thước payload.
+- Các điều kiện biên của dữ liệu.
 
-### Chạy trên snapshot nhánh Backend
+Fixture test không thay thế việc xác minh worker xử lý message thật.
 
-Lần kiểm chứng này dùng nhánh đã có trong local remote refs:
+### 5.2. MQTT integration tests
 
-```text
-origin/feature/issue-21-backend-read-api-scaffold
-SHA: c2b3953dd70f7821c61a85cb50faf49b078fe45e
-```
+Suite MQTT thật được chuẩn bị để kiểm tra các tình huống như:
 
-Tạo lại snapshot từ đúng SHA (không checkout hoặc merge đè nhánh đang làm):
+- Message hợp lệ.
+- Duplicate/replay.
+- Duplicate với thứ tự JSON key khác nhau.
+- Xung đột message ID.
+- Payload hoặc value không hợp lệ.
 
-```bash
-mkdir -p /private/tmp/app05-ngoc-backend-snapshot
-git archive c2b3953dd70f7821c61a85cb50faf49b078fe45e src/backend tests/integration/backend docs/testing/fixtures/mvp-normal.json docs/contracts/mvp-openapi.json tools/scripts/export_openapi.py | tar -x -C /private/tmp/app05-ngoc-backend-snapshot
-python3 tools/scripts/backend_qa.py --source-root /private/tmp/app05-ngoc-backend-snapshot
-```
+Các bài kiểm thử này cần worker thật, schema/database phù hợp và broker đang hoạt động.
 
-Trên Linux/CI có thể thay đường dẫn snapshot bằng thư mục tạm phù hợp. Nếu SHA chưa có trong clone, cần lấy nhánh Backend tương ứng rồi đối chiếu SHA trước khi chạy.
+Không được kết luận ingestion thành công chỉ từ việc publish/subscribe probe message hoặc từ fixture tests.
 
-[Compose Backend QA](../../infrastructure/docker/compose.backend-qa.yml) tạo service `db-test`, database `app05_test` riêng bằng tmpfs, không có host port. Tests được phép dựng lại schema trong DB test này; không chạy chúng vào database có dữ liệu cần giữ. Script dừng và xóa container DB test khi xong; không xóa volumes DB dev.
+### 5.3. Bằng chứng live integration
 
-Container mount source chỉ đọc, sao chép các phần cần thiết vào `/work`, cài đúng requirements của nhánh Backend rồi chạy 67 tests có sẵn và [7 tests bổ sung của Ngọc](../../tests/integration/qa_backend/test_ngoc_week3.py):
+Một đợt kiểm thử live pipeline đã được ghi nhận trên review worktree tại revision `136625c`.
 
-1. Migration downgrade về base, upgrade về head, chạy upgrade lại và kiểm revision.
-2. Seed chạy lại không nhân registry và không làm mất readings.
-3. Chỉ mục devices, readings và alerts đúng các cột thiết kế.
-4. History SQL lọc/sắp xếp đúng; lưu `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`.
-5. History rỗng giữ đúng envelope và điều kiện truy vấn.
-6. Nạp dữ liệu theo thứ tự đảo, API vẫn trả event-time tăng dần, phân trang không lặp.
-7. Query parameter không hỗ trợ trả lỗi 422 đúng envelope.
+Các tình huống được kiểm tra gồm:
 
-API được gọi qua FastAPI TestClient với PostgreSQL thật. Đây là integration tại tầng API/DB; chưa kiểm tra HTTP qua reverse proxy hay luồng MQTT ingestion. Các readings trong tests đọc được nạp bằng loader của nhánh Backend, không được tính là thành công của worker.
+- Normal message.
+- Invalid message.
+- Duplicate message.
+- Late message.
+- Out-of-order message.
+- Worker offline/recovery.
 
-Bằng chứng sinh vào `build/qa/` (được gitignore): JUnit XML, query plan, môi trường và danh sách dependency đã resolve. Không commit output build/log. File báo cáo này lưu kết luận và điều kiện để tái lập; số đo query trên fixture nhỏ không phải benchmark tải.
+Integration tests được ghi nhận: 24 tests passed, gồm 20 helper tests và 4 live tests.
 
-## 5. Kết quả đã chạy trên snapshot lịch sử
+Backend suite có 189 tests được thu thập trong đợt kiểm tra đó nhưng chưa được chạy toàn bộ. Kết quả live integration trên revision `136625c` không đồng nghĩa toàn bộ 189 Backend tests đã PASS.
 
-Môi trường kiểm chứng: macOS host, Docker Engine 28.1.1, Compose v2.36.0-desktop.1, container Linux ARM64. Script offline chạy với Python 3.14.7 trên host; Backend chạy Python 3.12.12, pytest 9.2.0 trong container. Image pin patch: `postgres:16.15-alpine`, `eclipse-mosquitto:2.0.22`, `python:3.12.12-slim`.
+## 6. Worker và Simulator — trạng thái phụ thuộc
 
-Nền repo của nhánh QA: `08a0f4e`; thay đổi QA hiện là working tree trên `feature/issue-26-ngoc-weekly-readme`. Backend dùng SHA đầy đủ ở trên. Số lượng test bao gồm phần có sẵn của Backend, không phải tất cả đều do Ngọc viết mới.
+Worker và Simulator có các thay đổi và workflow độc lập. Cần kiểm tra đúng commit được tích hợp trước khi chạy final QA.
 
-| Kiểm tra | Kết quả thực tế | Giới hạn |
-| --- | --- | --- |
-| `dev.py config` | PASS | Kiểm cú pháp/cấu hình Compose, không chứng minh app chạy |
-| `dev.py up` từ volumes mới | PASS; DB/MQTT healthy | Chỉ hạ tầng QA |
-| `dev.py smoke` | PASS; DB SELECT và MQTT publish/subscribe | Chưa có worker/API trong stack dev |
-| `check_repo.py` | PASS | JSON, link nội bộ, Python syntax, diff và `.env` không tracked |
-| Contract fixture suite | 9 tests PASS | Oracle/fixture, chưa qua Backend ingestion |
-| Backend snapshot + tests Ngọc | 74 tests PASS; 0 failure/error/skip | 67 có sẵn + 7 bổ sung; snapshot chưa merge |
-| Backend preflight tại checkout hiện tại | BLOCKED, exit 2 đúng dự kiến | Chưa có `src/backend` thực thi |
-| MQTT suite khi chưa xác nhận worker | BLOCKED, exit khác 0 đúng dự kiến | Chưa chạy 5 test nghiệp vụ MQTT |
-| GitHub Actions | CHƯA CHẠY trên GitHub | Workflow mới được tạo cục bộ |
+Các nội dung cần tiếp tục xác minh:
 
-Backend phát một cảnh báo deprecation của Starlette khi dùng httpx TestClient; đã ghi nhận, không tự đổi dependency thuộc Backend trong task này. EXPLAIN lần kiểm chứng có `Index Scan` qua `ix_readings_history`, trả 2 rows; không đặt hoặc kết luận đạt SLA từ số đo đó.
+- Worker xử lý message đúng contract.
+- ACK/reconnect và xử lý exception đúng quyết định đã thống nhất.
+- Duplicate không tạo dữ liệu trùng.
+- History và alert được ghi nhận đúng.
+- Simulator tạo dữ liệu đúng thời gian và không backdate ngoài dự kiến.
+- Worker và Simulator cùng hoạt động trên revision tích hợp cuối.
 
-## 6. CI và điều kiện bàn giao
+Đặc biệt, cần xử lý và kiểm tra lại vấn đề Simulator normal mode có thể tạo timestamp lùi giữa các chu kỳ khi không sử dụng `--start`, trước khi xác nhận final integration.
 
-Tại thời điểm snapshot lịch sử, workflow có hai job tự động và job Backend cần dispatch. Trên PR #35 commit `882590a`, job Backend đã chạy tự động trên PR vào main và push main, đồng thời hỗ trợ dispatch; báo cáo `build/qa/` được lưu thành artifact 7 ngày. Kết quả của một commit không tự chứng minh kết quả trên commit khác.
+Không xem kết quả test riêng của Worker hoặc Simulator là bằng chứng thay thế cho full-stack end-to-end.
 
-Sau khi Backend/worker được tích hợp, cần đưa integration vào required checks theo quy tắc nhóm; không dùng hai job fixture/infra thay bằng chứng full-stack. Chỉ nhóm/quản trị viên có quyền mới bật branch protection và chốt required checks trên GitHub.
+## 7. Phạm vi Compose và trạng thái 1D
 
-Các việc còn cần bàn giao:
+**Trạng thái: PARTIAL**
 
-- Tài: đưa Backend/migration/seed được duyệt vào nhánh tích hợp; cung cấp worker và cách chạy.
-- An: simulator phát hữu hạn, replay cùng ID và dữ liệu lỗi theo contract đã duyệt.
-- Ngọc: chạy lại suite MQTT thật, kiểm bổ sung `last_seen`, lưu counter/kết quả reject; chạy CI trên GitHub.
-- Reviewer/nhóm trưởng: review diff, xác nhận phần baseline liên quan và merge theo quy trình.
+Compose chính hiện cung cấp PostgreSQL và MQTT. QA overlay cung cấp database tạm và backend QA runner.
 
-Phát hiện fixture/mock để Sương/Tài rà soát riêng: mock UI có reading trễ 130 giây nhưng `is_late=false`, và summary BLD-A có `data_stale=false` dù device enabled A-02 stale. Không sửa contract hoặc dữ liệu giao diện ngoài phạm vi QA này.
+Full application stack chưa được chứng minh khởi chạy đồng thời trong cùng Compose environment, bao gồm:
 
-Tham khảo triển khai: [Docker Compose services](https://docs.docker.com/reference/compose-file/services/), [Mosquitto configuration](https://mosquitto.org/man/mosquitto-conf-5.html), [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+- Migration service.
+- Seed service.
+- API service và health readiness.
+- Worker.
+- Simulator.
+- Frontend/Dashboard.
+
+Do đó, không tuyên bố hoàn thành full-stack Compose hoặc browser-based Dashboard verification.
+
+Phần mở rộng Compose cần được xử lý trong phạm vi tích hợp tiếp theo sau khi thống nhất dependencies và readiness giữa các thành phần.
+
+## 8. Giới hạn và rủi ro còn lại
+
+| Hạng mục | Trạng thái |
+|---|---|
+| PostgreSQL/MQTT local infrastructure | Đã có |
+| QA Docker runner | Đã có |
+| Backend QA run #5 | 83 tests PASS trên SHA `882590a` |
+| Migration head assertion | Đã cập nhật trong test |
+| Seed idempotency | Có kiểm thử |
+| Contract fixture tests | Đã có bằng chứng PASS |
+| Live MQTT pipeline | Có bằng chứng trên revision `136625c` |
+| Full-stack Compose | Chưa xác nhận hoàn tất |
+| Browser Dashboard | Chưa xác nhận |
+| Final integrated E2E trên một revision thống nhất | Còn chờ |
+| Simulator timestamp regression | Cần xử lý/xác minh |
+| Backend suite 189 tests trên revision tích hợp cuối | Chưa xác nhận đã chạy |
+
+### Finding cần nhóm rà soát
+
+- Mock UI có reading trễ 130 giây nhưng `is_late=false`.
+- Summary BLD-A có `data_stale=false` dù device enabled A-02 đang stale.
+
+Đây là finding quan sát được trên fixture/mock, chưa phải kết luận về Backend production. Đề nghị Sương/Tài đối chiếu contract và logic hiển thị. Không tự sửa contract hoặc dữ liệu giao diện trong phạm vi PR QA này.
+
+## 9. Kế hoạch bàn giao
+
+### Ngọc — QA/Security/DevOps
+
+- Duy trì QA workflow và local QA scripts.
+- Cập nhật bằng chứng theo đúng commit và workflow run.
+- Kiểm tra migration, seed, contract và integration tests sau khi các thành phần được tích hợp.
+- Xác minh các checks của PR #35.
+- Không tự xác nhận full-stack hoàn tất khi chưa có bằng chứng.
+
+### Backend/Worker
+
+- Xác nhận revision tích hợp.
+- Cung cấp migration, seed và worker đã được review.
+- Xác minh API, database và MQTT ingestion trên môi trường tích hợp.
+
+### Simulator
+
+- Xử lý regression về timestamp.
+- Xác minh normal mode, replay và dữ liệu lỗi theo contract đã duyệt.
+
+### Reviewer/Owner
+
+- Xác nhận phạm vi PR.
+- Review các thay đổi và checks.
+- Quyết định merge theo quy trình của nhóm.
+
+## 10. Kết luận
+
+Các hạng mục QA/DevOps đã xây dựng được nền tảng kiểm thử cho PostgreSQL, MQTT, contract, migration, seed và Backend API. Đã có bằng chứng CI và live integration ở các revision cụ thể.
+
+Tuy nhiên, các kết quả này thuộc nhiều revision và môi trường khác nhau. Full-stack Compose, Dashboard verification và final end-to-end trên một revision tích hợp thống nhất vẫn là các điều kiện cần hoàn tất trước khi kết luận toàn bộ APP-05 đã sẵn sàng.
+
+**Nguyên tắc báo cáo:** Mọi kết quả PASS phải gắn với commit, workflow run hoặc môi trường thực tế; không suy rộng kết quả của một revision sang revision khác.
