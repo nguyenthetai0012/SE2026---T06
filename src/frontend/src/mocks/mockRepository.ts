@@ -1,5 +1,5 @@
 import { mapAlertPage, mapDevicePage, mapReadingPage, mapSummaryPage } from '../api/mapper'
-import type { Alert, AlertsQuery, BuildingSummary, DevicesQuery, Device, Page, Reading, ReadingsQuery, TimeRange, MockScenario } from '../api/models'
+import type { Alert, AlertsQuery, BuildingSummary, DevicesQuery, Device, Page, Reading, ReadingsQuery, TimeRange, MockScenario, SummaryQuery } from '../api/models'
 import { RepositoryError, type DashboardRepository } from '../api/repository'
 import type { DashboardFixture } from './fixtures'
 
@@ -21,9 +21,12 @@ export class MockDashboardRepository implements DashboardRepository {
     return { start: this.fixture.readings.meta.start ?? '', end: this.fixture.readings.meta.end ?? '' }
   }
 
-  async getSummary(): Promise<Page<BuildingSummary>> {
+  async getSummary(query: SummaryQuery): Promise<Page<BuildingSummary>> {
     await this.beforeRequest('summary')
-    if (this.scenario === 'empty') return mapSummaryPage({ ...this.fixture.summary, data: [] })
+    const range = this.getDefaultSummaryRange()
+    if (this.scenario === 'empty' || query.range.start !== range.start || query.range.end !== range.end) {
+      return mapSummaryPage({ ...this.fixture.summary, data: [] })
+    }
     if (this.scenario === 'zero') {
       return mapSummaryPage({ ...this.fixture.summary, data: this.fixture.summary.data.map((item) => ({ ...item, energy_kwh: 0, coverage: 'complete', coverage_ratio: 1 })) })
     }

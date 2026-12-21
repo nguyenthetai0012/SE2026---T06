@@ -16,7 +16,7 @@ describe('AC-12 mock data boundaries', () => {
 
     const range = repository.getDefaultHistoryRange()
     const [summaries, devicesA, devicesB, historyA, historyB, alertsA, alertsB] = await Promise.all([
-      repository.getSummary(),
+      repository.getSummary({ range: repository.getDefaultSummaryRange() }),
       repository.getDevices({ buildingId: 'BLD-A' }),
       repository.getDevices({ buildingId: 'BLD-B' }),
       repository.getReadings({ deviceId: 'A-01', metric: 'power_kw', range }),
