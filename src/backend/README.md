@@ -91,9 +91,28 @@ python -m worker.consumer
 ```
 
 Kiểm thử (cùng `TEST_DATABASE_URL` như trên): `pytest`, gồm `tests/integration/backend/test_worker_ingest.py` (ma trận ingest), `test_worker_decisions.py` (quyết định 2, 4, 5 bên dưới) và `test_worker_live_mqtt.py` (qua broker thật).
-Kết quả đã chạy cục bộ (do Claude Code chạy trên máy của Tài, chưa xác minh độc lập; 2026-12-17, mã có bản sửa log lỗi DB ở quyết định 2, Windows 11, Python 3.11.9, PostgreSQL 16.16, Mosquitto 2.1.4; `cd src/backend && REQUIRE_MQTT_BROKER=1 python -m pytest -rA -p no:cacheprovider`): **172 passed, 0 skipped, 0 failed**, gồm 6 test live MQTT. [Worker CI run #9](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49982462952) trên `cd0bd30` (Ubuntu 26.04, Python 3.12.16, PostgreSQL 16.15, image `eclipse-mosquitto:2.0.22`; phiên bản Mosquitto lấy theo nhãn image): **172 passed, 0 skipped, 0 failed**, gồm 6 test qua Mosquitto.
+Kết quả lịch sử trước khi sửa đồng bộ test: local ngày 2026-12-17 trên bản có `cd0bd30` (Windows 11, Python 3.11.9, PostgreSQL 16.16, Mosquitto 2.1.4; do Claude Code báo, chưa xác minh độc lập) đạt **172 passed, 0 skipped, 0 failed**. [Worker CI #10](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/49999407893) gắn với head `cee5bf5dd93d1110fcce8830340fd0dd5ed98c6b` đạt **172 passed**, gồm 6 test qua Mosquitto (Ubuntu 26.04, Python 3.12.16, PostgreSQL 16.15, image `eclipse-mosquitto:2.0.22`). Đây không phải CI cho thay đổi chuẩn bị review bên dưới.
 
-Quyết định triển khai contract chưa nói (cần nhóm xác nhận):
+### Kiểm chứng local khi chuẩn bị review PR #41 (2026-12-21)
+
+- Base production Worker: `cee5bf5dd93d1110fcce8830340fd0dd5ed98c6b`; chỉ đổi test và README. Nội dung test đã chạy có Git blob `9913d152471dc92eeefaa864ca4131bf5de4bc4f` (`git hash-object tests/integration/backend/test_worker_live_mqtt.py`).
+- Windows 11 Pro 10.0.22621, Python 3.11.9, PostgreSQL 16.16, Mosquitto 2.1.4, Paho MQTT 2.1.0, pytest 9.2.0. Lượt này kiểm trên Python 3.11.9, không thay yêu cầu runtime Python 3.12 của dự án.
+- Tạo mới database disposable `energy_issue37_review_test_c83b8f76e8` trên PostgreSQL local; fixture dựng schema bằng Alembic. Broker do fixture khởi động riêng trên cổng ngẫu nhiên, chỉ bind `127.0.0.1`, `persistence false`; không dùng broker bên ngoài.
+- Chạy từ `src/backend`, với `REQUIRE_MQTT_BROKER=1`, `PYTHONUTF8=1`, `PGCONNECT_TIMEOUT=1`, `TEST_DATABASE_URL` trỏ DB mới; không đặt `MQTT_TEST_EXTERNAL`:
+
+```text
+python -m pytest -q -ra --tb=short -p no:cacheprovider ../../tests/integration/backend/test_worker_boundaries.py ../../tests/integration/backend/test_worker_decisions.py ../../tests/integration/backend/test_worker_ingest.py ../../tests/integration/backend/test_worker_live_mqtt.py
+```
+
+Kết quả: **99 passed, 0 failed, 0 skipped**, 2 dependency deprecation warnings, 33.17 giây. Có 6 test live MQTT và 3 regression dùng mock clock/process cho readiness (marker mới thành công, timeout với log cũ, worker thoát sớm). Restart qua broker cũng kiểm marker mỗi lần start khác nhau.
+
+Test helper dùng callback SUBACK chỉ trong tiến trình test để xác nhận broker chấp nhận QoS 1, marker riêng và log offset riêng cho từng lần start, timeout 15 giây theo monotonic clock. Không coi log gọi `subscribe()` là SUBACK. Test invalid chờ đủ log reject cuối; test retained chờ `RETAINED_MESSAGE` trước khi kiểm DB/dừng worker.
+
+Giới hạn lượt mới: chỉ chạy bốn file worker, chưa chạy lại toàn bộ Backend suite, Linux/CI, OpenAPI check, load hoặc Dashboard. Không dùng 99 test local để suy ra CI đạt trên revision mới. Safety net ngoại lệ ngoài dự kiến và ACK failure thuộc PR #56/issue #53, chưa nằm trong PR #41.
+
+### Quyết định triển khai ngoài chi tiết contract
+
+An đã [review và đồng ý 1/2/4/5 trên `cee5bf5`](https://github.com/nguyenthetai0012/SE2026---T06/pull/41#pullrequestreview-6423190470); Ngọc cũng [xác nhận giữ các quyết định này cho MVP](https://github.com/nguyenthetai0012/SE2026---T06/pull/41#issuecomment-7868295461). Đây là xác nhận quyết định triển khai, không phải review Approve. #48 đã được tích hợp vào branch Worker của #41; giới hạn re-enable/backlog ở mục 3 vẫn giữ như mô tả.
 
 1. Mã lỗi ngoài INVALID_VALUE/MESSAGE_ID_CONFLICT/READING_CONFLICT/INTERVAL_OVERLAP là tên nội bộ (`UNKNOWN_FIELD`, `MISSING_FIELD`, `INVALID_JSON`, `TOPIC_MISMATCH`, `UNKNOWN_DEVICE`, `DEVICE_DISABLED`, `FUTURE_EVENT_TIME`...).
 2. Lỗi DB: không ACK rồi ngắt kết nối, nối lại sau 5 giây để broker gửi lại (session bền); bản bị từ chối vẫn được ACK. Log lỗi DB chỉ gồm tên lớp ngoại lệ, tên lỗi gốc của driver và topic; không có traceback hay nội dung lỗi vì chúng có thể chứa dữ liệu bản tin, nên khi có sự cố cần xem thêm log PostgreSQL (test: `test_database_error_on_insert_does_not_log_payload`). Test: `test_worker_decisions.py` (DB không kết nối được, lỗi lúc commit: không ACK, không ghi một phần, bản gửi lại ghi đúng một lần) và `test_live_db_error_is_not_acked_and_broker_redelivers_after_reconnect` (lỗi DB thật do khóa bảng + `statement_timeout`, qua Mosquitto).
