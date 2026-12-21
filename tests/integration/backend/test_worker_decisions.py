@@ -15,6 +15,7 @@ import uuid
 from decimal import Decimal
 from types import SimpleNamespace
 
+import paho.mqtt.client as mqtt
 import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.exc import OperationalError
@@ -25,6 +26,10 @@ from worker.consumer import Stats, handle, run
 
 from conftest import utc
 from test_worker_ingest import A01, counts, power, send
+
+MQTT_ACK_ERROR_CODES = tuple(sorted({value for name, value in vars(mqtt).items()
+                                     if name.startswith("MQTT_ERR_") and isinstance(value, int)
+                                     and value != mqtt.MQTT_ERR_SUCCESS}))
 
 RECEIVED = "2026-10-27T00:03:00Z"
 
@@ -119,7 +124,7 @@ class _BadTopic:
         raise UnicodeDecodeError("utf-8", b"secret-payload", 0, 1, "boom")
 
 
-def _run_worker(monkeypatch, database_url, caplog, message, ack_error=None):
+def _run_worker(monkeypatch, database_url, caplog, message, ack_error=None, ack_result=None):
     """Chạy run() thật với client MQTT giả: giao một bản tin, chờ vòng chính nối lại nếu cần, rồi SIGTERM."""
     calls = SimpleNamespace(acked=[], reconnects=0)
 
@@ -133,6 +138,7 @@ def _run_worker(monkeypatch, database_url, caplog, message, ack_error=None):
             if ack_error is not None:
                 raise ack_error
             calls.acked.append((mid, qos))
+            return mqtt.MQTT_ERR_SUCCESS if ack_result is None else ack_result
 
         def reconnect(self):
             calls.reconnects += 1
@@ -140,7 +146,8 @@ def _run_worker(monkeypatch, database_url, caplog, message, ack_error=None):
         def loop_start(self):
             if calls.reconnects == 0:
                 self.on_message(self, None, message)        # ngoại lệ lọt ra đây sẽ làm test fail
-            if ack_error is None or calls.reconnects:
+            if (ack_error is None and (ack_result is None or ack_result == mqtt.MQTT_ERR_SUCCESS)
+                    or calls.reconnects):
                 signal.raise_signal(signal.SIGTERM)
 
     monkeypatch.setattr("paho.mqtt.client.Client", FakeClient)
@@ -182,6 +189,21 @@ def test_ack_error_after_commit_is_counted_and_reconnects(db, engine, database_u
         assert secret not in caplog.text
     assert counts(db) == (1, 1)
     stats = Stats()                                                  # bản gửi lại là duplicate, không ghi lần hai
+    assert handle(engine, stats, A01, body, False) is True
+    assert stats.counts == {"duplicate": 1} and counts(db) == (1, 1)
+
+
+@pytest.mark.parametrize("ack_result", MQTT_ACK_ERROR_CODES)
+def test_ack_error_return_code_after_commit_reconnects(db, engine, database_url, monkeypatch, caplog, ack_result):
+    body = json.dumps(power(value=12.345)).encode()
+    message = SimpleNamespace(topic=A01, payload=body, retain=False, mid=7, qos=1)
+    calls = _run_worker(monkeypatch, database_url, caplog, message, ack_result=ack_result)
+    assert calls.acked == [(7, 1)] and calls.reconnects == 1
+    assert f"ACK thất bại mã={ack_result} topic={A01}" in caplog.text
+    assert f"unexpected_failures=1" in caplog.records[-1].getMessage()
+    assert "12.345" not in caplog.text and "schema_version" not in caplog.text
+    assert counts(db) == (1, 1)
+    stats = Stats()
     assert handle(engine, stats, A01, body, False) is True
     assert stats.counts == {"duplicate": 1} and counts(db) == (1, 1)
 

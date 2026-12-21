@@ -255,6 +255,28 @@ def test_live_ack_error_reconnects_and_redelivery_is_duplicate(worker, broker, e
         assert "'duplicate': 1" in log and "'accepted': 2" in log and "unexpected_failures=1" in log, log
 
 
+def test_live_ack_error_return_reconnects_and_redelivery_is_duplicate(worker, broker, engine):
+    # MQTT_ERR_NO_CONN must be treated like an ACK exception: disconnect, reconnect, broker redelivery, dedup.
+    worker.args = [str(FAULTY_WORKER), "A-02", "ack-return"]
+    worker.start()
+    bad = msg(device="A-02", value=12)
+    publish(broker, [(topic(bad), bad, False)])
+    end = time.time() + 20
+    while time.time() < end and worker.log_path.read_bytes().count(b"subscribe campus/") < 2:
+        time.sleep(0.2)
+    good = msg(device="B-01", building="BLD-B", value=3)
+    publish(broker, [(topic(good), good, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    assert wait_for(engine, "select count(*) from readings where device_id='A-02'", 1) == 1
+    assert wait_for(engine, "select count(*) from alerts", 1) == 1
+    log = worker.stop()
+    assert log.count("subscribe campus/") == 2, log
+    assert f"ACK thất bại mã=4 topic={topic(bad)}" in log, log
+    assert bad["message_id"] not in log and "schema_version" not in log
+    if sys.platform != "win32":
+        assert "'duplicate': 1" in log and "'accepted': 2" in log and "unexpected_failures=1" in log, log
+
+
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
     worker.start()
     worker.stop()                                   # broker giữ session bền theo MQTT_CLIENT_ID cố định

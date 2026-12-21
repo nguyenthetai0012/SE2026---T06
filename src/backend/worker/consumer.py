@@ -130,10 +130,14 @@ def run() -> int:
             may_ack = True
         if may_ack:
             try:
-                c.ack(msg.mid, msg.qos)
-                return
+                ack_rc = c.ack(msg.mid, msg.qos)
             except Exception as exc:
                 note_unexpected(stats, exc, topic, "không gửi được ACK, sẽ nối lại")
+            else:
+                if ack_rc == mqtt.MQTT_ERR_SUCCESS:
+                    return
+                stats.unexpected_failures += 1
+                log.error("ACK thất bại mã=%s topic=%s; sẽ nối lại", ack_rc, topic)
         retry.set()                 # chưa ACK; vòng chính ngắt rồi nối lại để broker gửi lại các bản chưa ACK
 
     client.on_connect, client.on_disconnect, client.on_message = on_connect, on_disconnect, on_message

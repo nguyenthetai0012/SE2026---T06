@@ -20,7 +20,7 @@ _ack_failed = False
 
 
 def _ingest(db, topic, raw, received_at, retained=False):
-    if f"/{FAULTY_DEVICE}/" in topic and MODE == "ack" and not _ack_failed:
+    if f"/{FAULTY_DEVICE}/" in topic and MODE in {"ack", "ack-return"} and not _ack_failed:
         _fail_next_ack.append(raw.decode())
     elif f"/{FAULTY_DEVICE}/" in topic and MODE == "ingest":
         raise RuntimeError(f"boom {raw.decode()}")      # nội dung cố ý chứa payload để test kiểm log không lộ
@@ -31,6 +31,9 @@ def _ack(self, mid, qos):
     global _ack_failed
     if _fail_next_ack:
         _ack_failed = True
+        if MODE == "ack-return":
+            _fail_next_ack.pop()
+            return mqtt.MQTT_ERR_NO_CONN
         raise RuntimeError(f"boom {_fail_next_ack.pop()}")
     return _real_ack(self, mid, qos)
 
