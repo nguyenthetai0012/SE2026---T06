@@ -7,9 +7,9 @@ import { PageTitle, QueryPanel } from '../../components/QueryPanel'
 import { useDashboardQuery } from '../../components/useDashboardQuery'
 
 export function OverviewPage({ repository }: { repository: DashboardRepository }) {
-  const [range] = useState(() => repository.getDefaultSummaryRange())
+  const [range, setRange] = useState(() => repository.getDefaultSummaryRange())
   const load = useCallback(() => repository.getSummary({ range }), [repository, range])
-  const query = useDashboardQuery(`summary:${range.start}:${range.end}`, load)
+  const query = useDashboardQuery(`summary:${range.start}:${range.end}`, load, 15000)
 
   return (
     <section aria-labelledby="overview-title">
@@ -17,6 +17,10 @@ export function OverviewPage({ repository }: { repository: DashboardRepository }
       <div className="summary-range-note">
         <span className="section-icon">◷</span>
         <div><strong>Khoảng dữ liệu</strong><span>{formatDateTime(range.start)} — {formatDateTime(range.end)} · giờ Việt Nam</span></div>
+        <button type="button" className="button button-small" onClick={() => {
+          const end = new Date()
+          setRange({ start: new Date(end.getTime() - 24 * 60 * 60 * 1000).toISOString(), end: end.toISOString() })
+        }}>24 giờ gần nhất</button>
       </div>
       <QueryPanel state={query} retry={query.retry} isEmpty={(page) => page.items.length === 0} emptyText="Không có tổng quan trong khoảng thời gian này.">
         {(page) => (
