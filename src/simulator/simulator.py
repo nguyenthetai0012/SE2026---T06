@@ -153,8 +153,9 @@ def main(argv=None):
         print(f"mode={args.mode} seed={args.seed} start={stamp(start)} cycles={args.cycles} devices={len(devices)}")
         for index, batch in enumerate(batches):
             if realtime:
-                deadline = epoch + index * 60
-                remaining = deadline - time.monotonic()
+                slot_start = epoch + index * 60
+                slot_end = slot_start + 60
+                remaining = slot_start - time.monotonic()
                 if remaining > 0:
                     time.sleep(remaining)
                 # The slot is shared by every metric, including intentionally invalid payloads.
@@ -168,9 +169,11 @@ def main(argv=None):
                 else:
                     if realtime:
                         now = datetime.now(timezone.utc)
-                        elapsed = time.monotonic() - epoch
-                        if time.monotonic() >= deadline + 60 or abs((now-wall).total_seconds()-elapsed) >= 60:
-                            raise RuntimeError("missed publish period or wall clock discontinuity")
+                        checked_at = time.monotonic()
+                        if checked_at >= slot_end:
+                            raise RuntimeError(f"slot {index + 1} expired before publish: overtime_s={checked_at - slot_end}")
+                        if abs((now - wall).total_seconds() - (checked_at - epoch)) >= 60:
+                            raise RuntimeError("wall clock discontinuity")
                         if event > now:
                             raise RuntimeError("event would be in the future")
                     attempts += 1
@@ -179,8 +182,10 @@ def main(argv=None):
                     if not result.is_published():
                         raise RuntimeError("MQTT publish timed out")
                     confirmed += 1
-                    if realtime and time.monotonic() >= deadline + 60:
-                        raise RuntimeError("batch exceeded publish period")
+                    if realtime:
+                        overtime = time.monotonic() - slot_end
+                        if overtime > 0:
+                            raise RuntimeError(f"slot {index + 1} exceeded deadline after ACK: overtime_s={overtime}")
                     if args.mode == "load":
                         time.sleep(1 / args.rate)
                 if args.dry_run:
