@@ -17,12 +17,41 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import text
 
 BACKEND = Path(__file__).resolve().parents[3] / "src" / "backend"
 FAULTY_WORKER = Path(__file__).with_name("faulty_worker.py")
+
+# Chỉ trong tiến trình test: chạy consumer thật, bổ sung callback SUBACK bằng API công khai của Paho.
+# Log on_connect của production chỉ chứng minh đã gọi subscribe(), chưa chứng minh broker đã chấp nhận.
+READY_TAG = "WORKER_TEST_READY"
+WORKER_BOOTSTRAP = """
+import os
+import runpy
+import sys
+import paho.mqtt.client as mqtt
+from worker import consumer
+
+class ReadyClient(mqtt.Client):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.on_subscribe = self.subscribed
+
+    def subscribed(self, client, userdata, mid, reason_codes, properties):
+        if [code.value for code in reason_codes] == [1]:
+            print('WORKER_TEST_READY ' + os.environ['WORKER_TEST_START_ID'], flush=True)
+
+mqtt.Client = ReadyClient
+command = sys.argv[1:]
+if command == ['-m', 'worker.consumer']:
+    raise SystemExit(consumer.run())
+# Fault injection vẫn chạy qua worker.args, sau khi cài callback readiness.
+sys.argv = command
+runpy.run_path(command[0], run_name='__main__')
+"""
 
 
 def _free_port() -> int:
@@ -93,8 +122,7 @@ def broker():
 
 
 class Worker:
-    # stdout/stderr của worker ghi ra file, không dùng PIPE: test chỉ đọc log khi dừng worker, và với PIPE không được đọc
-    # trong lúc chạy, worker đã bị kẹt ở lệnh ghi log (luồng mạng paho) trên Windows. Cơ chế treo chưa xác minh.
+    # Ghi file thay vì PIPE chưa được drain: worker từng bị kẹt ghi log trên Windows với PIPE.
     def __init__(self, port: int, database_url: str, log_path: Path):
         self.env = {**os.environ, "DATABASE_URL": database_url, "MQTT_HOST": "127.0.0.1", "MQTT_PORT": str(port),
                     "MQTT_CLIENT_ID": f"test-{uuid.uuid4().hex[:8]}", "PYTHONPATH": str(BACKEND)}
@@ -103,13 +131,37 @@ class Worker:
         self.log_path = log_path
         self.log = ""
         self._out = None
+        self._log_offset = 0
+        self._start_id = ""
 
     def start(self):
+        self._start_id = uuid.uuid4().hex
+        self._log_offset = self.log_path.stat().st_size if self.log_path.exists() else 0
         self._out = open(self.log_path, "ab")     # nối tiếp qua các lần start/stop của cùng một test
-        self.proc = subprocess.Popen([sys.executable, *self.args], cwd=BACKEND, env=self.env,
+        env = {**self.env, "WORKER_TEST_START_ID": self._start_id}
+        self.proc = subprocess.Popen([sys.executable, "-c", WORKER_BOOTSTRAP, *self.args], cwd=BACKEND, env=env,
                                      stdout=self._out, stderr=subprocess.STDOUT)
-        time.sleep(2.0)             # chờ kết nối + subscribe
-        assert self.proc.poll() is None, "worker thoát sớm"
+        self.wait_ready()
+
+    def wait_ready(self, timeout=15.0):
+        marker = f"{READY_TAG} {self._start_id}"
+        return self.wait_for_log(lambda log: marker in log.splitlines(), "SUBACK QoS 1", timeout)
+
+    def wait_for_log(self, predicate, description, timeout=10.0):
+        deadline = time.monotonic() + timeout
+        while True:
+            code = self.proc.poll()
+            if code is not None:
+                pytest.fail(f"worker exited while waiting for {description}: exit={code}")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                pytest.fail(f"timeout waiting for {description} after {timeout}s")
+            raw = self.log_path.read_bytes()[self._log_offset:] if self.log_path.exists() else b""
+            # Chỉ đọc bản ghi đã ghi trọn dòng; không nhận nhầm marker/log của lần start trước.
+            log = raw.rpartition(b"\n")[0].decode("utf-8", errors="replace") + "\n"
+            if predicate(log):
+                return log
+            time.sleep(min(0.05, remaining))
 
     def stop(self):
         if self.proc and self.proc.poll() is None:
@@ -125,6 +177,50 @@ class Worker:
         if self.log_path.exists():
             self.log = self.log_path.read_bytes().decode("utf-8", errors="replace")
         return self.log
+
+
+def test_readiness_waits_for_current_start_marker(tmp_path, monkeypatch):
+    w = Worker(1883, "unused", tmp_path / "worker.log")
+    w.proc = Mock()
+    w.proc.poll.return_value = None
+    w._start_id = "current"
+    w.log_path.write_bytes(f"{READY_TAG} previous\n".encode())
+    elapsed = [0.0]
+
+    def advance(seconds):
+        elapsed[0] += seconds
+        w.log_path.write_bytes(f"{READY_TAG} previous\n{READY_TAG} current\n".encode())
+
+    monkeypatch.setattr(time, "monotonic", lambda: elapsed[0])
+    monkeypatch.setattr(time, "sleep", advance)
+    assert f"{READY_TAG} current" in w.wait_ready(timeout=0.2)
+    assert elapsed[0] > 0             # marker cũ không được coi là ready
+
+
+def test_readiness_times_out_on_old_log(tmp_path, monkeypatch):
+    w = Worker(1883, "unused", tmp_path / "worker.log")
+    w.proc = Mock()
+    w.proc.poll.return_value = None
+    w._start_id = "current"
+    old = f"{READY_TAG} current\n".encode()
+    w.log_path.write_bytes(old)
+    w._log_offset = len(old)         # kể cả marker trùng trong log cũ cũng không được đọc lại
+    elapsed = [0.0]
+    monkeypatch.setattr(time, "monotonic", lambda: elapsed[0])
+    monkeypatch.setattr(time, "sleep", lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds))
+    with pytest.raises(pytest.fail.Exception, match="timeout waiting for SUBACK QoS 1"):
+        w.wait_ready(timeout=0.2)
+    assert elapsed[0] == pytest.approx(0.2)
+
+
+def test_readiness_detects_worker_exit(tmp_path):
+    w = Worker(1883, "unused", tmp_path / "worker.log")
+    w.proc = Mock()
+    w.proc.poll.return_value = 17
+    w._start_id = "current"
+    w.log_path.write_bytes(f"{READY_TAG} current\n".encode())
+    with pytest.raises(pytest.fail.Exception, match="worker exited.*SUBACK QoS 1: exit=17"):
+        w.wait_ready()
 
 
 @pytest.fixture()
@@ -185,8 +281,12 @@ def test_live_valid_duplicate_conflict_and_invalid(worker, broker, engine):
     assert wait_for(engine, "select count(*) from readings", 2) == 2
     assert wait_for(engine, "select count(*) from alerts", 1) == 1               # 12 kW > 10 kW, chỉ một lần
     assert wait_for(engine, f"select value from readings where message_id='{ok['message_id']}'", 12) == 12
+    codes = ("MESSAGE_ID_CONFLICT", "INVALID_JSON", "INVALID_VALUE", "TOPIC_MISMATCH")
+    # DB count của các bản tin đầu chưa chứng minh các reject cuối đã được xử lý.
+    worker.wait_for_log(lambda log: all(f"reject {code} topic=" in log for code in codes),
+                        "all conflict/invalid rejections")
     log = worker.stop()
-    for code in ("MESSAGE_ID_CONFLICT", "INVALID_JSON", "INVALID_VALUE", "TOPIC_MISMATCH"):
+    for code in codes:
         assert log.count(f"reject {code}") == 1, log
     # Thống kê chỉ in trong khối finally sau SIGTERM. Trên Windows Popen.terminate() kết thúc tiến trình ngay nên
     # khối finally không chạy; các assert DB và đếm "reject <CODE>" ở trên vẫn áp dụng mọi nền tảng.
@@ -239,9 +339,10 @@ def test_live_ack_error_reconnects_and_redelivery_is_duplicate(worker, broker, e
     worker.start()
     bad = msg(device="A-02", value=12)
     publish(broker, [(topic(bad), bad, False)])
-    end = time.time() + 20                          # RETRY_DELAY_SECONDS = 5; chờ lần subscribe thứ hai
-    while time.time() < end and worker.log_path.read_bytes().count(b"subscribe campus/") < 2:
-        time.sleep(0.2)
+    marker = f"WORKER_TEST_REDELIVERY {worker._start_id} duplicate_acknowledged"
+    ready = f"{READY_TAG} {worker._start_id}"
+    worker.wait_for_log(lambda log: marker in log.splitlines() and log.splitlines().count(ready) >= 2,
+                        "redelivery duplicate ACK and second SUBACK", timeout=20)
     good = msg(device="B-01", building="BLD-B", value=3)
     publish(broker, [(topic(good), good, False)])
     assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
@@ -249,6 +350,7 @@ def test_live_ack_error_reconnects_and_redelivery_is_duplicate(worker, broker, e
     assert wait_for(engine, "select count(*) from alerts", 1) == 1
     log = worker.stop()
     assert log.count("subscribe campus/") == 2, log
+    assert log.splitlines().count(marker) == 1, log
     assert log.count(f"unexpected RuntimeError topic={topic(bad)}") == 1, log
     assert bad["message_id"] not in log and "schema_version" not in log
     if sys.platform != "win32":                     # thống kê chỉ in khi dừng bằng SIGTERM (xem test đầu tiên)
@@ -261,9 +363,10 @@ def test_live_ack_error_return_reconnects_and_redelivery_is_duplicate(worker, br
     worker.start()
     bad = msg(device="A-02", value=12)
     publish(broker, [(topic(bad), bad, False)])
-    end = time.time() + 20
-    while time.time() < end and worker.log_path.read_bytes().count(b"subscribe campus/") < 2:
-        time.sleep(0.2)
+    marker = f"WORKER_TEST_REDELIVERY {worker._start_id} duplicate_acknowledged"
+    ready = f"{READY_TAG} {worker._start_id}"
+    worker.wait_for_log(lambda log: marker in log.splitlines() and log.splitlines().count(ready) >= 2,
+                        "redelivery duplicate ACK and second SUBACK", timeout=20)
     good = msg(device="B-01", building="BLD-B", value=3)
     publish(broker, [(topic(good), good, False)])
     assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
@@ -271,6 +374,7 @@ def test_live_ack_error_return_reconnects_and_redelivery_is_duplicate(worker, br
     assert wait_for(engine, "select count(*) from alerts", 1) == 1
     log = worker.stop()
     assert log.count("subscribe campus/") == 2, log
+    assert log.splitlines().count(marker) == 1, log
     assert f"ACK thất bại mã=4 topic={topic(bad)}" in log, log
     assert bad["message_id"] not in log and "schema_version" not in log
     if sys.platform != "win32":
@@ -279,11 +383,13 @@ def test_live_ack_error_return_reconnects_and_redelivery_is_duplicate(worker, br
 
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
     worker.start()
+    first_start = worker._start_id
     worker.stop()                                   # broker giữ session bền theo MQTT_CLIENT_ID cố định
     m = msg(device="B-01", building="BLD-B", value=2)
     publish(broker, [(topic(m), m, False)])
     assert wait_for(engine, "select count(*) from readings", 0, timeout=1.5) == 0
     worker.start()
+    assert worker._start_id != first_start
     assert wait_for(engine, "select count(*) from readings", 1) == 1
 
 
@@ -313,8 +419,9 @@ def test_live_retained_message_rejected_on_subscribe(worker, broker, engine):
     m = msg(value=4)
     publish(broker, [(topic(m), m, True)])           # lưu retained trước khi worker subscribe
     worker.start()
+    worker.wait_for_log(lambda log: "reject RETAINED_MESSAGE topic=" in log, "retained rejection")
     assert wait_for(engine, "select count(*) from readings", 0, timeout=2.0) == 0
-    assert "reject RETAINED_MESSAGE" in worker.stop()
+    worker.stop()
 
 
 def test_live_disabled_rejects_new_reading_and_history_remains(worker, broker, engine, client):
