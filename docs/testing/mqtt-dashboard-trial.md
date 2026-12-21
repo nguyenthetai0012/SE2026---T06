@@ -63,8 +63,40 @@ Backend Python 3.12; Frontend Node 22 build và Nginx; Chrome headless.
   DB vẫn có 6 reading. Worker ghi sáu mã từ chối tương ứng các biến thể invalid.
 - Normal seed 13, start `2026-12-21T14:38:00Z`: API và Chrome hiển thị
   hai cảnh báo: A-01 11,497 kW, B-01 10,008 kW; ngưỡng seed 10 kW.
-- Đây là smoke thủ công qua Chrome headless, không phải bộ E2E tự động. Chưa
-  xác nhận offline/recovery, late/out-of-order, load, mọi chức năng Dashboard
-  hoặc chạy lại sau khi Simulator P2 được sửa. Không có CI cho bản ghép này.
+- Đây là smoke thủ công qua Chrome headless, không phải bộ E2E tự động.
 - `npm ci` lúc build báo 14 cảnh báo dependency (9 moderate, 1 high,
   4 critical); cần Ngọc đánh giá, không tự chạy cập nhật dependency.
+
+## Kiểm tra bổ sung trên bản thử nghiệm
+
+Thực hiện trên cùng tổ hợp mã và các container ở trên; commit `38b4fad` bổ
+sung cấu hình thử nghiệm. Các mốc dưới đây dùng UTC, không phải giờ Việt Nam.
+
+- **Đến trễ:** Simulator mode `late`, seed 702, một chu kỳ. Cả 6 reading
+  tại `2026-12-21T13:44:00Z` được lưu với `is_late=true`; chúng cũng
+  `is_out_of_order=true` vì dữ liệu mới hơn đã có. API và trang Lịch sử
+  A-01 trong Chrome thể hiện giá trị 9,472 kW cùng hai nhãn.
+- **Sai thứ tự:** mode `out-of-order`, seed 701, start
+  `2026-12-21T14:42:00Z`, hai chu kỳ. Sáu reading của thời điểm 14:44
+  được nhận trước và không gắn cờ; sáu reading của 14:43 nhận sau đều được
+  gắn `is_out_of_order=true` và cũng là late. API sắp theo event_time;
+  trang Lịch sử A-01 hiển thị 8,935 kW ở 14:43 với hai nhãn.
+- **Load hữu hạn:** mode `load`, seed 703, 3 thiết bị, 10 chu kỳ, rate 5,
+  start `2026-11-01T00:00:00Z`. Simulator báo 60 logical messages,
+  60 publish attempts; sau khi xử lý, database có 60 reading của khoảng
+  này, và có 6 alert khớp 6 reading power vượt ngưỡng seed. Do dùng thời
+  gian lịch sử, cả 60 được đánh dấu late và out-of-order. Đây chỉ là một
+  profile nhỏ, không chứng minh SLA, giới hạn tải hay độ bền lâu dài.
+- **Offline/phục hồi:** mode `offline`, seed 704, năm chu kỳ, start lịch
+  sử `2026-12-20T00:00:00Z`; chu kỳ thiết bị 60 giây. API quan sát
+  14:49:12: A-02 offline, A-01 và B-01 online. Sau khi gửi lại, API lúc
+  14:50:13 ghi cả ba online. Chrome headless mở mới trang Thiết bị ở hai
+  thời điểm xác nhận A-02 lần lượt là Ngoại tuyến và Đang hoạt động.
+  DB ghi A-01: 10, A-02: 4, B-01: 10 reading, khớp kịch bản.
+  Thời gian đo lịch sử được chọn để không chồng dữ liệu; cả ba thiết bị
+  báo dữ liệu cũ. Quan sát mở trang mới không chứng minh polling trên một
+  tab mở liên tục.
+
+Những kết quả này chưa kiểm tra toàn bộ chức năng Dashboard, chưa thay thế
+CI hoặc nghiệm thu trên `main`, và phải được chạy lại khi Simulator P2 sửa
+xong cùng các PR thành phần được tích hợp. Chưa có ngưỡng hiệu năng được duyệt.
