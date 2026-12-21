@@ -94,8 +94,15 @@ sung cấu hình thử nghiệm. Các mốc dưới đây dùng UTC, không ph�
   thời điểm xác nhận A-02 lần lượt là Ngoại tuyến và Đang hoạt động.
   DB ghi A-01: 10, A-02: 4, B-01: 10 reading, khớp kịch bản.
   Thời gian đo lịch sử được chọn để không chồng dữ liệu; cả ba thiết bị
-  báo dữ liệu cũ. Quan sát mở trang mới không chứng minh polling trên một
-  tab mở liên tục.
+  báo dữ liệu cũ. Kiểm tra này mở trang mới khi quan sát hai trạng thái.
+- **Polling trang Thiết bị:** trên cùng tổ hợp mã, Chrome headless với
+  Playwright giữ một tab đang hiển thị tại `/devices`; B-01 ban đầu
+  offline. Simulator gửi normal một chu kỳ, seed 813, start
+  `2026-12-21T14:55:00Z` qua broker thật. Tab chuyển sang Đang hoạt động
+  sau 14,566 giây tính từ trước lệnh phát, có request API thành công mới
+  và không điều hướng/tải lại trang. Đây là một lần quan sát trang Thiết
+  bị, không thay thế test polling của Tổng quan và Cảnh báo, hoặc kiểm
+  thử bản tích hợp cuối.
 
 Những kết quả này chưa kiểm tra toàn bộ chức năng Dashboard, chưa thay thế
 CI hoặc nghiệm thu trên `main`, và phải được chạy lại khi Simulator P2 sửa
