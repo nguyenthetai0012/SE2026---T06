@@ -84,5 +84,89 @@ class SimulatorTests(unittest.TestCase):
             self.batches('offline', 4)
 
 
+class PublishTimingTests(unittest.TestCase):
+    def run_cli(self, mode, cycles, second=30, connect=0, ack=0, jump=0, extra=()):
+        import io
+        from contextlib import redirect_stdout
+        from unittest.mock import MagicMock, patch
+        import src.simulator.simulator as sim
+        elapsed = [0.]
+        offset = [0.]
+        origin = datetime(2026, 12, 21, 12, 0, second, tzinfo=timezone.utc)
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz):
+                return origin + timedelta(seconds=elapsed[0] + offset[0])
+        def advance(seconds):
+            elapsed[0] += seconds
+        client = MagicMock()
+        client.connect.side_effect = lambda *a, **kw: advance(connect)
+        self.sent = []
+        def publish(topic, raw, **kwargs):
+            self.sent.append((Clock.now(timezone.utc), topic, json.loads(raw)))
+            receipt = MagicMock()
+            def wait(timeout):
+                advance(ack)
+                offset[0] += jump
+            receipt.wait_for_publish.side_effect = wait
+            receipt.is_published.return_value = True
+            return receipt
+        client.publish.side_effect = publish
+        mqtt = MagicMock()
+        mqtt.Client.return_value = client
+        modules = {'paho': MagicMock(), 'paho.mqtt': MagicMock(), 'paho.mqtt.client': mqtt}
+        modules['paho'].mqtt = modules['paho.mqtt']
+        modules['paho.mqtt'].client = mqtt
+        with (patch.object(sim, 'datetime', Clock), patch.object(sim.time, 'sleep', advance),
+              patch.object(sim.time, 'monotonic', lambda: elapsed[0]),
+              patch.dict('sys.modules', modules), redirect_stdout(io.StringIO())):
+            sim.main(['--mode', mode, '--cycles', str(cycles), *extra])
+        return elapsed[0]
+
+    def test_normal_publish_age(self):
+        for cycles, second, connect in [(1, 0, 0), (4, 30, 0), (5, 59, 2)]:
+            with self.subTest(cycles=cycles):
+                self.run_cli('normal', cycles, second, connect, ack=1)
+                for i, (wall, _, payload) in enumerate(self.sent):
+                    event = datetime.fromisoformat(payload['event_time'])
+                    self.assertEqual((wall-event).total_seconds(), (second+connect)%60 + i%6)
+                    if 'interval_start' in payload:
+                        self.assertEqual(event-datetime.fromisoformat(payload['interval_start']), timedelta(minutes=1))
+
+    def test_swapped_and_late(self):
+        self.run_cli('out-of-order', 2)
+        self.assertLess(self.sent[6][2]['event_time'], self.sent[0][2]['event_time'])
+        for wall, _, payload in self.sent:
+            self.assertLessEqual(datetime.fromisoformat(payload['event_time']), wall)
+        self.run_cli('late', 1)
+        self.assertEqual((self.sent[0][0]-datetime.fromisoformat(self.sent[0][2]['event_time'])).total_seconds(), 3630)
+
+    def test_partial_and_clock_jump(self):
+        for ack, jump, count in [(10, 0, 6), (0, -90, 1), (0, 90, 1)]:
+            with self.subTest(ack=ack, jump=jump):
+                with self.assertRaisesRegex(RuntimeError, f'confirmed={count}'):
+                    self.run_cli('normal', 4, ack=ack, jump=jump)
+                self.assertEqual(len(self.sent), count)
+
+    def test_invalid_and_recovery(self):
+        self.run_cli('invalid', 1)
+        self.assertEqual(len(self.sent), 6)
+        self.assertEqual(self.sent[2][2]['event_time'], 'not-a-timestamp')
+        self.run_cli('offline', 5)
+        readings = [(wall, row) for wall, _, row in self.sent if row['device_id'] == 'A-02']
+        self.assertEqual(len(readings), 4)
+        self.assertEqual(readings[2][0]-readings[0][0], timedelta(minutes=4))
+        self.assertEqual(readings[2][0]-datetime.fromisoformat(readings[2][1]['event_time']), timedelta(seconds=30))
+
+    def test_fixed_load(self):
+        args = ['--start','2026-10-27T00:00:00Z','--seed','42','--rate','5']
+        self.assertAlmostEqual(self.run_cli('load', 10, extra=args), 12)
+        rows = [payload for _, _, payload in self.sent]
+        self.assertEqual(len({p['message_id'] for p in rows}), 60)
+        self.assertEqual(sum(p['metric']=='power_kw' and p['value']>10 for p in rows), 5)
+        self.run_cli('load', 10, extra=args)
+        self.assertEqual(rows, [p for _, _, p in self.sent])
+
+
 if __name__ == '__main__':
     unittest.main()
