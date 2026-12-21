@@ -9,6 +9,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, select, text
 
 from app.models import Building, Device
@@ -36,8 +37,10 @@ def test_ngoc_migration_roundtrip(engine, database_url, monkeypatch):
         command.upgrade(cfg, 'head')
     assert {'buildings', 'devices', 'readings', 'alerts'} <= set(inspect(engine).get_table_names())
     command.upgrade(cfg, 'head')
+    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
+    assert expected_head is not None
     with engine.connect() as connection:
-        assert connection.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == '0001'
+        assert connection.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == expected_head
 
 
 def test_ngoc_seed_idempotent_preserves_readings(db, fixture_data):
