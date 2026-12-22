@@ -57,7 +57,7 @@ describe('Dashboard mock-first UI', () => {
   it('AC-09: retries the same mock query and preserves the screen scope', async () => {
     const user = userEvent.setup()
     renderDashboard('error-once', '/alerts')
-    await screen.findByRole('alert')
+    await screen.findByText('Không tải được dữ liệu')
     await user.click(screen.getByRole('button', { name: 'Thử tải lại' }))
     expect(await screen.findByTestId('alert-alert-0001')).toBeInTheDocument()
   })
