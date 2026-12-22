@@ -39,22 +39,24 @@ def stamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def generate(devices, mode, seed, start, cycles, *, known_device_ids=None):
-    """Yield one list of (topic, bytes, logical-new) per simulated minute."""
+def validate_scenario(devices, mode, cycles):
     if mode == "offline" and (cycles < 5 or not any(d["device_id"] == "A-02" for d in devices)):
         raise ValueError("offline requires A-02 and at least 5 cycles")
     if mode == "out-of-order" and cycles < 2:
         raise ValueError("out-of-order requires at least 2 cycles")
+
+
+def generate(devices, mode, seed, start, cycles, *, known_device_ids=None):
+    """Yield one list of (topic, bytes, logical-new) per simulated minute."""
+    validate_scenario(devices, mode, cycles)
     known_ids = set(known_device_ids or ()) | {d["device_id"] for d in devices}
     unknown_device = "UNKNOWN"
     suffix = 0
     while unknown_device in known_ids:
         suffix += 1
         unknown_device = f"UNKNOWN_{suffix}"
-    order = list(range(cycles))
-    if mode == "out-of-order":
-        order[0], order[1] = order[1], order[0]
-    for cycle, slot in enumerate(order):
+    for cycle in range(cycles):
+        slot = 1 - cycle if mode == "out-of-order" and cycle < 2 else cycle
         batch = []
         for device in devices:
             if mode == "offline" and device["device_id"] == "A-02" and 1 <= cycle <= 3:
@@ -114,22 +116,27 @@ def main(argv=None):
             if not 1 <= args.devices <= len(devices):
                 raise ValueError("devices must be within the enabled registry size")
             devices = devices[:args.devices]
+        validate_scenario(devices, args.mode, args.cycles)
+        realtime = not args.start and not args.dry_run and args.mode != "load"
         if args.start:
             if not args.start.endswith("Z"):
                 raise ValueError("start must be UTC with Z")
             start = datetime.fromisoformat(args.start.replace("Z", "+00:00"))
             if start.second or start.microsecond:
                 raise ValueError("start must be on a UTC minute boundary")
-        else:
+        elif not realtime:
             start = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=args.cycles)
-        if start + timedelta(minutes=args.cycles) > datetime.now(timezone.utc):
+        if not realtime and start + timedelta(minutes=args.cycles) > datetime.now(timezone.utc):
             raise ValueError("last event cannot be in the future")
-        batches = list(generate(devices, args.mode, args.seed, start, args.cycles,
-                                known_device_ids=registered_ids))
     except (ValueError, KeyError, OSError, TypeError) as exc:
         parser.error(str(exc))
     client = None
-    logical = attempts = 0
+    logical = attempts = confirmed = 0
+    planned = args.cycles * len(devices) * 2
+    if args.mode == "offline":
+        planned -= 6
+    elif args.mode == "duplicate":
+        planned *= 2
     try:
         if not args.dry_run:
             import paho.mqtt.client as mqtt
@@ -138,23 +145,56 @@ def main(argv=None):
                 client.username_pw_set(os.environ["MQTT_USERNAME"], os.getenv("MQTT_PASSWORD"))
             client.connect(args.host, args.port, keepalive=60)
             client.loop_start()
+        if realtime:
+            epoch = time.monotonic()
+            wall = datetime.now(timezone.utc)
+            start = wall.replace(second=0, microsecond=0) - timedelta(minutes=2 if args.mode == "out-of-order" else 1)
+        batches = generate(devices, args.mode, args.seed, start, args.cycles, known_device_ids=registered_ids)
         print(f"mode={args.mode} seed={args.seed} start={stamp(start)} cycles={args.cycles} devices={len(devices)}")
         for index, batch in enumerate(batches):
-            if index and not args.dry_run and args.mode != "load":
+            if realtime:
+                slot_start = epoch + index * 60
+                slot_end = slot_start + 60
+                remaining = slot_start - time.monotonic()
+                if remaining > 0:
+                    time.sleep(remaining)
+                # The slot is shared by every metric, including intentionally invalid payloads.
+                slot = 1 - index if args.mode == "out-of-order" and index < 2 else index
+                event = start + timedelta(minutes=slot + 1, hours=-1 if args.mode == "late" else 0)
+            elif index and not args.dry_run and args.mode != "load":
                 time.sleep(60)
             for topic, raw, fresh in batch:
                 if args.dry_run:
                     print(topic, raw.decode())
                 else:
+                    if realtime:
+                        now = datetime.now(timezone.utc)
+                        checked_at = time.monotonic()
+                        if checked_at >= slot_end:
+                            raise RuntimeError(f"slot {index + 1} expired before publish: overtime_s={checked_at - slot_end}")
+                        if abs((now - wall).total_seconds() - (checked_at - epoch)) >= 60:
+                            raise RuntimeError("wall clock discontinuity")
+                        if event > now:
+                            raise RuntimeError("event would be in the future")
+                    attempts += 1
                     result = client.publish(topic, raw, qos=1, retain=False)
                     result.wait_for_publish(timeout=10)
                     if not result.is_published():
                         raise RuntimeError("MQTT publish timed out")
+                    confirmed += 1
+                    if realtime:
+                        overtime = time.monotonic() - slot_end
+                        if overtime > 0:
+                            raise RuntimeError(f"slot {index + 1} exceeded deadline after ACK: overtime_s={overtime}")
                     if args.mode == "load":
                         time.sleep(1 / args.rate)
-                attempts += 1
+                if args.dry_run:
+                    attempts += 1
                 logical += int(fresh)
         print(f"logical_messages={logical} publish_attempts={attempts}")
+    except (RuntimeError, OSError) as exc:
+        raise RuntimeError(f"{exc}; attempted={attempts} confirmed={confirmed} "
+                           f"unconfirmed={attempts-confirmed} unattempted={planned-attempts}") from exc
     finally:
         if client:
             client.disconnect()

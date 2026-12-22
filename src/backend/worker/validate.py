@@ -59,6 +59,14 @@ def _bad_constant(name: str):
     raise Rejected("INVALID_VALUE", f"hằng số không hợp lệ: {name}")
 
 
+def _parse_number(text: str) -> Decimal:
+    # Số mũ quá lớn/nhỏ làm Decimal ném InvalidOperation (ArithmeticError, không phải ValueError).
+    try:
+        return Decimal(text)
+    except ArithmeticError as exc:
+        raise Rejected("INVALID_VALUE", "số vượt phạm vi biểu diễn") from exc
+
+
 def _parse_ts(value, name: str) -> datetime:
     if not isinstance(value, str) or not TS_RE.match(value):
         raise Rejected("INVALID_TIMESTAMP", f"{name} phải là ISO 8601 UTC kết thúc bằng 'Z', tối đa microsecond")
@@ -83,7 +91,7 @@ def parse_payload(raw: bytes) -> dict:
         raise Rejected("PAYLOAD_TOO_LARGE", f"{len(raw)} > {MAX_PAYLOAD_BYTES} byte")
     try:
         text = raw.decode("utf-8")
-        data = json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_float=Decimal,
+        data = json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_float=_parse_number,
                           parse_constant=_bad_constant)
     except Rejected:
         raise
