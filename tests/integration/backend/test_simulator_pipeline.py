@@ -599,6 +599,9 @@ def test_live_simulator_offline_and_recovery(observed, broker, engine, client, c
             drained(engine, worker, 4, name='offline start')
             first = devices_now()['A-02']
             assert first['status'] == 'online' and first['period_seconds'] == 60
+            assert first['data_stale'] is False
+            first_event = datetime.fromisoformat(first['latest_event_time'])
+            assert timedelta(0) <= clock.value - first_event < timedelta(seconds=180)
             last = datetime.fromisoformat(first['last_seen'].replace('Z', '+00:00'))
             # A-01 continues at minutes 1, 2 and 3 while A-02 is silent.
             drained(engine, worker, 10, name='offline silence', timeout=210)
@@ -609,6 +612,7 @@ def test_live_simulator_offline_and_recovery(observed, broker, engine, client, c
                        31, 10)
             silent = devices_now()
             assert silent['A-01']['status'] == 'online'
+            assert silent['A-01']['data_stale'] is False
             assert silent['A-02']['last_seen'] == first['last_seen']
             assert silent['A-02']['status'] == 'offline' and silent['A-02']['data_stale']
             output = finish_simulator(worker, sim, 'recovery')
@@ -620,7 +624,6 @@ def test_live_simulator_offline_and_recovery(observed, broker, engine, client, c
     recovered = devices_now()['A-02']
     assert recovered['status'] == 'online'
     assert datetime.fromisoformat(recovered['last_seen']) > last
-    first_event = datetime.fromisoformat(first['latest_event_time'])
     latest_event = datetime.fromisoformat(recovered['latest_event_time'])
     assert latest_event - first_event == timedelta(minutes=4)
     assert timedelta(0) <= clock.value - latest_event < timedelta(seconds=180)
