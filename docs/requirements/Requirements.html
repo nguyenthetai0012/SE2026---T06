@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>APP-05 - Requirements</title>
+<style>
+@page { size:A4; margin:13mm 16mm 13mm; }
+* { box-sizing:border-box; }
+body { margin:0; color:#173049; font-family:"Segoe UI",Arial,sans-serif; font-size:9.5pt; line-height:1.38; }
+.page { min-height:269mm; display:flex; flex-direction:column; break-after:page; }
+.page:last-child { break-after:auto; }
+.top { display:flex; justify-content:space-between; border-bottom:1px solid #d6e3e9; padding-bottom:3mm; margin-bottom:5mm; color:#547080; font-size:8pt; font-weight:600; letter-spacing:.04em; }
+.footer { margin-top:auto; padding-top:3mm; border-top:1px solid #d6e3e9; display:flex; justify-content:space-between; font-size:7.6pt; color:#607c89; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:31pt; line-height:1.12; letter-spacing:-.025em; color:#102e46; }
+h2 { font-size:21pt; line-height:1.16; letter-spacing:-.02em; color:#123951; margin:0 0 3mm; }
+h3 { font-size:11pt; line-height:1.2; margin:3.3mm 0 1.5mm; color:#0c5963; }
+p { margin:0 0 2.5mm; }
+ul,ol { padding-left:5mm; margin:1mm 0 3mm; }
+li { margin:0 0 1.4mm; padding-left:.5mm; }
+.eyebrow { text-transform:uppercase; color:#087d80; font-size:8.3pt; font-weight:750; letter-spacing:.12em; margin-bottom:3mm; }
+.intro { font-size:11pt; line-height:1.5; color:#486472; margin-bottom:5mm; }
+.muted { color:#536d7a; }
+.tiny { font-size:8pt; }
+.accent { color:#087c7d; font-weight:700; }
+.cover-band { width:31mm; height:2.2mm; background:#16a49b; margin:17mm 0 9mm; border-radius:1mm; }
+.cover { padding-top:16mm; }
+.cover .deck { font-size:14pt; color:#4f6c79; margin:6mm 0 11mm; max-width:145mm; }
+.cover-box { background:#eff8f6; border-left:3px solid #10a094; padding:5mm; margin:4mm 0 8mm; font-size:10pt; }
+.cover-meta { display:grid; grid-template-columns: 38mm 1fr; gap:2mm 3mm; font-size:10pt; margin-top:4mm; }
+.cover-meta strong { color:#4e6876; }
+.notice { border:1px solid #d6e5e8; background:#f3f8f8; border-radius:3mm; padding:3.5mm 4mm; margin:2mm 0 4mm; }
+.warn { background:#fff8e9; border-color:#efdfbd; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:4mm; }
+.card { border:1px solid #d9e7e9; background:#f9fcfb; border-radius:3mm; padding:3.4mm 4mm; break-inside:avoid; }
+.card h3 { margin-top:0; }
+.grid4 { display:grid; grid-template-columns:1fr 1fr; gap:3mm; }
+.strip { display:flex; gap:2mm; margin:3mm 0; }
+.step { flex:1; border:1px solid #d8e7e8; border-radius:2mm; padding:2.5mm; background:#f8fbfa; font-size:8.5pt; }
+.step strong { display:block; color:#066d71; margin-bottom:1mm; }
+.arrow { align-self:center; color:#17a095; font-size:14pt; font-weight:bold; }
+table { border-collapse:collapse; width:100%; margin:2mm 0 3mm; font-size:8.4pt; table-layout:fixed; }
+th { background:#e7f3f1; color:#175765; text-align:left; font-weight:700; }
+th,td { border-bottom:1px solid #dce8e9; padding:2.2mm 2.3mm; vertical-align:top; overflow-wrap:anywhere; }
+tr { break-inside:avoid; }
+.tag { color:#087871; font-weight:700; white-space:nowrap; }
+.status { color:#a76c13; font-weight:700; }
+.smalltable { font-size:8pt; }
+.smalltable th,.smalltable td { padding:1.65mm 2mm; }
+a { color:#086e82; text-decoration:none; }
+.ref { font-size:8.3pt; line-height:1.3; margin:0 0 1.9mm; }
+.ref b { color:#125d6e; }
+.diagram { width:100%; height:auto; margin:1mm 0 3mm; }
+.key { display:flex; gap:3mm; flex-wrap:wrap; margin-bottom:3mm; }
+.pill { padding:1mm 2.4mm; border-radius:5mm; background:#e7f4f0; color:#0b776e; font-size:7.6pt; font-weight:700; }
+pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-radius:8px}td{overflow-wrap:anywhere}.diagram{display:block;flex:none}#p10 .diagram{width:82%;align-self:center;margin:0} #p10 h3{margin-top:2mm} #p10 .intro{margin-bottom:1mm}</style>
+</head>
+<body>
+<section id="p1" class="page cover">
+ <div class="eyebrow">Đặc tả yêu cầu phần mềm · Bản 2 · Nhóm T06</div>
+ <div class="cover-band"></div>
+ <h1>Smart Campus<br>Energy Dashboard</h1>
+ <p class="deck">Yêu cầu sản phẩm, luồng dữ liệu và căn cứ kiểm chứng cho dự án APP-05.</p>
+ <div class="cover-box"><strong>Bản tổng hợp phục vụ làm việc nhóm và báo cáo môn học.</strong><br>Sáu ca sử dụng, sơ đồ xử lý, mô hình dữ liệu, tiêu chí nghiệm thu và bằng chứng kiểm thử.</div>
+ <div class="cover-meta"><strong>Mã đề tài</strong><span>APP-05 · IoT / Realtime</span><strong>Sản phẩm</strong><span>Dashboard web dùng dữ liệu cảm biến mô phỏng</span><strong>Nhóm</strong><span>Tài · Sương · An · Ngọc</span><strong>Ngày đối chiếu</strong><span>22/12/2026 · 18:06 (UTC+7)</span><strong>Nguồn chính</strong><span>GitHub main <b>89c23cf</b> và các PR được ghi trong tài liệu</span></div>
+ <div style="margin-top:15mm; color:#69818b; font-size:9pt">Nguồn cập nhật chính thức: github.com/nguyenthetai0012/SE2026---T06</div>
+ <div class="footer"><span>APP-05 · REQUIREMENTS</span><span>01</span></div>
+</section>
+
+<section id="p2" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>T06  /  MỤC LỤC</span></div>
+<h2>Tra cứu tài liệu</h2><p class="intro">Bản đặc tả dùng cho nhóm triển khai và người đánh giá. Chọn một mục để đến trang tương ứng.</p>
+<table><colgroup><col style="width:14%"><col style="width:42%"><col style="width:44%"></colgroup><tr><th>Trang</th><th>Nội dung</th><th>Câu hỏi cần trả lời</th></tr>
+<tr><td><a href="#p3">03–05</a></td><td>Phạm vi, kiến trúc, FR-01…06</td><td>Hệ thống làm gì và dữ liệu đi qua đâu?</td></tr>
+<tr><td><a href="#p6">06</a></td><td>A1 · Sơ đồ use case</td><td>Ai tương tác với hệ thống?</td></tr>
+<tr><td><a href="#p7">07–09</a></td><td>A2–A4 · Sáu ca sử dụng</td><td>Mỗi thao tác có điều kiện, luồng chính và ngoại lệ nào?</td></tr>
+<tr><td><a href="#p10">10–13</a></td><td>B1–B4 · Bốn sơ đồ xử lý</td><td>Bản tin được ghi, loại bỏ, truy vấn và hiển thị như thế nào?</td></tr>
+<tr><td><a href="#p14">14–15</a></td><td>Màn hình và AC-01…12</td><td>Giao diện phải đáp ứng tiêu chí nào?</td></tr>
+<tr><td><a href="#p16">16–18</a></td><td>C1–C3 · Mô hình dữ liệu, giao tiếp và ví dụ tính toán</td><td>Liên kết dữ liệu ra sao? Vì sao tổng quan và lịch sử có thể khác nhau?</td></tr>
+<tr><td><a href="#p19">19–20</a></td><td>Quy ước MVP và công nghệ</td><td>Nhóm dùng công cụ và cấu hình gì?</td></tr>
+<tr><td><a href="#p21">21–22</a></td><td>D1–D2 · Ca nghiệm thu</td><td>Cần thử gì ở Dashboard và toàn luồng?</td></tr>
+<tr><td><a href="#p23">23–24</a></td><td>Kiểm thử và tình trạng các PR</td><td>Đã kiểm chứng đến đâu?</td></tr>
+<tr><td><a href="#p25">25–26</a></td><td>Demo và nguồn tham chiếu</td><td>Chạy lại và kiểm tra bằng chứng ở đâu?</td></tr>
+</table>
+<h3>Cách đọc một yêu cầu</h3>
+<p>Ví dụ, để kiểm tra cảnh báo, bắt đầu từ FR-05, xem UC-06 và UC-04 ở trang 9, theo sơ đồ tuần tự trang 10 rồi chạy ca AC-04 ở trang 21. Ghi kết quả trên đúng phiên bản dùng để demo.</p>
+<div class="notice">Các mã FR, UC và ký hiệu A–D dùng để tra cứu trong báo cáo. FLOW và AC giữ theo tài liệu Dashboard của nhóm.</div>
+<div class="footer"><span>APP-05 · T06  /  Đặc tả yêu cầu và kiểm thử</span><span>02</span></div>
+</section>
+<section id="p3" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>01 · PHẠM VI</span></div>
+ <div class="eyebrow">Bài toán và ranh giới</div>
+ <h2>Hệ thống cần giải quyết điều gì?</h2>
+ <p class="intro">Người theo dõi năng lượng cần nhìn thấy dữ liệu của nhiều tòa nhà, tra cứu diễn biến theo thời gian và nhận biết khi có tiêu thụ bất thường hoặc thiết bị mất tín hiệu.</p>
+ <div class="two">
+  <div class="card"><h3>Trong phạm vi đề tài</h3>
+<ul><li>Nhận dữ liệu cảm biến giả lập từ nhiều tòa nhà qua MQTT.</li>
+<li>Danh mục thiết bị, Dashboard và trạng thái thiết bị offline.</li>
+<li>Cảnh báo bất thường; truy vấn và hiển thị lịch sử theo thời gian.</li>
+<li>Simulator, schema contract, kiểm thử tải và dữ liệu đến trễ / sai thứ tự.</li>
+</ul></div>
+  <div class="card"><h3>Ranh giới MVP của nhóm</h3>
+<ul><li>Ưu tiên web app và dữ liệu mô phỏng; demo cục bộ.</li>
+<li>Dashboard hiển thị cảnh báo do Backend cung cấp.</li>
+<li>Desktop app là hướng mở rộng sau web MVP, chưa mặc định thuộc phạm vi nộp.</li>
+<li>Không mặc định có thiết bị thật, dự báo ML hay xác thực người dùng.</li>
+</ul></div>
+ </div>
+ <h3>Cách đọc trạng thái trong tài liệu</h3>
+ <p><span class="tag">ĐỀ TÀI</span> - phạm vi được nêu trong mô tả APP-05 mà nhóm cung cấp. <span class="tag">MVP / ĐỀ XUẤT</span> - quy ước hoặc lựa chọn kỹ thuật của nhóm. <span class="tag">ĐÃ KIỂM TRA</span> - có bằng chứng trên đúng phiên bản và môi trường được nêu.</p>
+ <div class="notice warn"><strong>Lưu ý nguồn.</strong> Mô tả đề tài trong bản này được đối chiếu từ bối cảnh nhóm cung cấp và tài liệu kế hoạch; chưa có bản đề gốc của giảng viên trong các nguồn đã kiểm tra. Bộ quyết định trên main ghi <strong>ACCEPTED một phần</strong>; không mặc định mọi chi tiết kỹ thuật đã được toàn nhóm phê duyệt.</div>
+ <div class="footer"><span>Phạm vi đề tài ≠ lựa chọn công nghệ</span><span>03</span></div>
+</section>
+
+<section id="p4" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>02 · TỔNG QUAN HỆ THỐNG</span></div>
+ <div class="eyebrow">Sơ đồ khái quát</div>
+ <h2>Từ cảm biến giả lập đến Dashboard</h2>
+ <p class="muted">Luồng thiết kế MVP để phối hợp giữa các thành phần. Mũi tên mô tả hướng dữ liệu; không khẳng định toàn bộ các PR đã vào main.</p>
+ <svg class="diagram" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simulator đến MQTT broker, Worker, database, API và Dashboard">
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#15958e"/></marker></defs>
+  <g fill="#f1f9f7" stroke="#91c9c1" stroke-width="2">
+   <rect x="10" y="20" width="210" height="82" rx="12"/><rect x="345" y="20" width="210" height="82" rx="12"/><rect x="680" y="20" width="210" height="82" rx="12"/>
+   <rect x="680" y="195" width="210" height="82" rx="12"/><rect x="345" y="195" width="210" height="82" rx="12"/><rect x="10" y="195" width="210" height="82" rx="12"/>
+  </g>
+  <g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle"><g fill="#124554" font-size="22" font-weight="700">
+   <text x="115" y="54">1 · Simulator</text>
+<text x="450" y="54">2 · MQTT broker</text>
+<text x="785" y="54">3 · Worker</text>
+<text x="785" y="229">4 · Database</text>
+<text x="450" y="229">5 · HTTP API</text>
+<text x="115" y="229">6 · Dashboard</text>
+</g>
+   <g fill="#52717c" font-size="15"><text x="115" y="81">Sinh dữ liệu nhiều thiết bị</text>
+<text x="450" y="81">Nhận và chuyển bản tin</text>
+<text x="785" y="81">Kiểm tra · lưu · cảnh báo</text>
+<text x="785" y="256">Lịch sử · thiết bị · alerts</text>
+<text x="450" y="256">Truy vấn / trả trạng thái</text>
+<text x="115" y="256">Xem · lọc · tra cứu</text>
+</g></g>
+  <g fill="none" stroke="#15958e" stroke-width="4" marker-end="url(#arrow)"><path d="M222 61 H332"/><path d="M557 61 H667"/><path d="M785 104 V181"/><path d="M678 236 H568"/><path d="M343 236 H233"/></g>
+ </svg>
+ <h3>Trách nhiệm chính theo luồng</h3>
+ <p><strong>An</strong> phụ trách dữ liệu giả lập và MQTT; <strong>Tài</strong> phụ trách Worker, lưu trữ và API; <strong>Sương</strong> phụ trách Dashboard; <strong>Ngọc</strong> điều phối CI, kiểm thử và môi trường chạy.</p>
+ <div class="notice"><strong>Nguyên tắc dữ liệu.</strong> Dashboard đọc kết quả từ API; Backend chịu trách nhiệm xử lý dữ liệu và trả trạng thái/cảnh báo. Broker xác nhận nhận bản tin không tự chứng minh dữ liệu đã lưu thành công.</div>
+ <div class="footer"><span>Tham chiếu: docs/architecture/mvp-system.md</span><span>04</span></div>
+</section>
+
+<section id="p5" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>03 · YÊU CẦU CHỨC NĂNG</span></div>
+ <div class="eyebrow">Từ yêu cầu đến sản phẩm</div>
+ <h2>Hệ thống cần hỗ trợ</h2>
+ <table><colgroup><col style="width:15%"><col style="width:30%"><col style="width:55%"></colgroup><thead><tr><th>Mã tổng hợp</th><th>Chức năng</th><th>Kết quả cần có</th></tr>
+</thead><tbody>
+ <tr><td class="tag">FR-01</td><td>Dữ liệu giả lập &amp; MQTT</td><td>Phát và tiếp nhận bản tin cảm biến cho thiết bị thuộc nhiều tòa nhà; kiểm tra định dạng và thiết bị.</td></tr>
+ <tr><td class="tag">FR-02</td><td>Danh mục thiết bị</td><td>Xác định thiết bị, tòa nhà và trạng thái được Backend cung cấp; hiển thị thiết bị mất tín hiệu.</td></tr>
+ <tr><td class="tag">FR-03</td><td>Tổng quan</td><td>Hiển thị năng lượng theo tòa nhà cùng đơn vị, khoảng thời gian và độ đầy đủ của dữ liệu khi có.</td></tr>
+ <tr><td class="tag">FR-04</td><td>Lịch sử</td><td>Chọn thiết bị, loại phép đo và khoảng thời gian; trả đúng dữ liệu lịch sử và thời điểm đo.</td></tr>
+ <tr><td class="tag">FR-05</td><td>Cảnh báo</td><td>Hiển thị cảnh báo bất thường và liên hệ với đúng thiết bị / tòa nhà.</td></tr>
+ <tr><td class="tag">FR-06</td><td>Chất lượng dữ liệu</td><td>Kiểm tra các trường hợp sai, trùng, đến trễ và sai thứ tự theo contract hiện hành / được duyệt.</td></tr>
+ </tbody></table>
+ <p class="tiny muted">Mã FR-01…FR-06 là mã tổng hợp trong bản này để tiện truy vết; không tự thay thế các mã trong tài liệu nguồn.</p>
+ <h3>Điều kiện sử dụng và xử lý lỗi</h3>
+ <ul><li>Phân biệt đang tải, không có dữ liệu và lỗi truy vấn; có cách thử lại.</li>
+<li>Thiết bị offline là trạng thái thiết bị, không đồng nghĩa mất kết nối Internet hay lỗi tải Dashboard.</li>
+<li>Giữ ngữ cảnh lọc / thời gian khi người dùng thử lại; không trộn dữ liệu giữa tòa nhà và thiết bị.</li>
+</ul>
+ <div class="footer"><span>Nguồn: README · docs/requirements/dashboard.md</span><span>05</span></div>
+</section>
+
+<section id="p6" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>A1  /  USE CASE</span></div>
+<h2>Ai sử dụng hệ thống?</h2><p class="intro">Phạm vi của sơ đồ là hệ thống giám sát. Simulator đóng vai nguồn đo bên ngoài ranh giới này dù được nhóm phát triển cùng dự án.</p>
+<svg class="diagram" viewBox="0 0 700 490"><defs><marker id="ar0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="175" y="4" width="355" height="477" fill="#f6fafa" stroke="#9abcc9" rx="10"/><text x="352" y="35" text-anchor="middle" font-size="16" font-weight="600" fill="#143951">APP-05  /  Giám sát năng lượng</text>
+<circle cx="80" cy="140" r="12" fill="#fff" stroke="#096e72" stroke-width="2"/><path d="M80 152v38m-22 -24h44m-22 24l-19 23m19 -23l19 23" fill="none" stroke="#497789" stroke-width="1.7"  /><text x="80" y="241" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Người theo dõi</text>
+<circle cx="616" cy="342" r="12" fill="#fff" stroke="#096e72" stroke-width="2"/><path d="M616 354v38m-22 -24h44m-22 24l-19 23m19 -23l19 23" fill="none" stroke="#497789" stroke-width="1.7"  /><text x="616" y="443" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Simulator</text>
+<path d="M104 166L208 79" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="79" rx="144" ry="27" fill="#def3ef" stroke="#73aaac"/><text x="352" y="84" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">01   Xem tổng quan tòa nhà</text>
+<path d="M104 166L208 149" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="149" rx="144" ry="27" fill="#def3ef" stroke="#73aaac"/><text x="352" y="154" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">02   Kiểm tra thiết bị</text>
+<path d="M104 166L208 219" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="219" rx="144" ry="27" fill="#def3ef" stroke="#73aaac"/><text x="352" y="224" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">03   Xem diễn biến cảm biến</text>
+<path d="M104 166L208 289" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="289" rx="144" ry="27" fill="#def3ef" stroke="#73aaac"/><text x="352" y="294" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">04   Tra cứu cảnh báo</text>
+<path d="M104 166L208 359" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="359" rx="144" ry="27" fill="#def3ef" stroke="#73aaac"/><text x="352" y="364" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">05   Lọc và duyệt lịch sử</text>
+<path d="M592 368L496 429" fill="none" stroke="#497789" stroke-width="1.7"  /><ellipse cx="352" cy="429" rx="144" ry="27" fill="#ffefcd" stroke="#73aaac"/><text x="352" y="434" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">06   Tiếp nhận phép đo MQTT</text>
+</svg>
+<table><colgroup><col style="width:26%"><col style="width:74%"></colgroup><tr><th>Tác nhân</th><th>Vai trò và giới hạn</th></tr>
+<tr><td>Người theo dõi</td><td>Xem các tòa nhà, thiết bị, lịch sử và cảnh báo. MVP chỉ đọc, chưa có thao tác sửa thiết bị hoặc xác nhận cảnh báo.</td></tr>
+<tr><td>Simulator</td><td>Phát phép đo và tình huống kiểm thử qua broker. Worker kiểm tra trước khi dữ liệu xuất hiện trên Dashboard.</td></tr>
+</table>
+<div class="notice">Đường nối chỉ sự tham gia của tác nhân. UC-01…05 tương ứng FLOW-01…05. UC-06 mô tả luồng nhận dữ liệu. Các mã UC được bổ sung để tra cứu trong tài liệu này.</div>
+<div class="footer"><span>docs/requirements/dashboard.md · mvp-frontend.md tại #40 (9a33573)</span><span>06</span></div>
+</section>
+<section id="p7" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>A2  /  UC-01 &amp; UC-02</span></div>
+<h2>Từ tòa nhà đến thiết bị</h2><p class="intro">Người theo dõi muốn biết tòa nhà nào có dữ liệu tiêu thụ và thiết bị nào đang mất tín hiệu.</p>
+<h3>UC-01 · Xem điện năng theo tòa nhà</h3>
+<p><b>Điều kiện và tác nhân.</b> Người theo dõi mở Tổng quan. Danh mục có BLD-A và BLD-B.</p>
+<ol><li>Ghi nhận một khoảng 24 giờ tại thời điểm mở màn hình. Gửi hai mốc UTC tới API tổng quan.</li>
+<li>Hiện từng tòa nhà với kWh, khoảng tính, độ phủ và nhãn dữ liệu cũ. Giữ khoảng này qua các lần tự cập nhật.</li>
+<li>Chọn “24 giờ gần nhất” để lấy khoảng mới, hoặc chọn BLD-A để mở danh sách thiết bị tương ứng.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Chưa có khoảng đo</td><td>Hiện “Chưa có dữ liệu”. Nếu đo được giá trị 0, hiển thị 0 kWh.</td></tr>
+<tr><td>Độ phủ một phần</td><td>Ghi “Điện năng ghi nhận — dữ liệu chưa đầy đủ”.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Đối chiếu riêng số liệu hai tòa nhà với API, kiểm tra đơn vị và khoảng đang xem. AC-01, AC-12.</div>
+<h3>UC-02 · Kiểm tra trạng thái thiết bị</h3>
+<p><b>Điều kiện và tác nhân.</b> Người theo dõi chọn một tòa nhà hoặc vào thẳng danh sách thiết bị.</p>
+<ol><li>Lọc BLD-A. Đọc mã, tên, trạng thái, lần liên lạc cuối và độ mới của từng thiết bị.</li>
+<li>Duyệt trang nếu còn kết quả. Chọn A-02 để mở đúng lịch sử của A-02.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Chưa từng gửi</td><td>Hiện unknown khi thiết bị đang bật và chưa có last_seen.</td></tr>
+<tr><td>API không phản hồi</td><td>Hiện lỗi và cho thử lại. Giữ nguyên bộ lọc, không gán offline hàng loạt.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Với bộ dữ liệu mẫu, BLD-A có A-01, A-02 và không có B-01. AC-02, AC-05, AC-11.</div>
+<div class="footer"><span>docs/requirements/dashboard.md · mvp-frontend.md tại #40 (9a33573)</span><span>07</span></div>
+</section>
+<section id="p8" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>A3  /  UC-03 &amp; UC-05</span></div>
+<h2>Đọc biểu đồ và truy vấn lịch sử</h2><p class="intro">Hai mục tiêu dùng chung màn hình Lịch sử. Người dùng có thể quan sát diễn biến rồi thu hẹp khoảng thời gian để kiểm tra từng phép đo.</p>
+<h3>UC-03 · Xem diễn biến cảm biến</h3>
+<p><b>Điều kiện và tác nhân.</b> Người theo dõi mở lịch sử từ một thiết bị đã chọn.</p>
+<ol><li>Xác nhận mã thiết bị. Chọn công suất (kW) hoặc điện năng (kWh).</li>
+<li>Xem biểu đồ theo thời điểm đo. Đối chiếu giá trị, đơn vị và thời gian nhận với bảng của cùng trang.</li>
+<li>Kiểm tra nhãn trễ và sai thứ tự trên từng bản ghi có cờ tương ứng.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Thiếu điểm đo</td><td>Không nối qua khoảng thiếu theo cách khiến người xem tưởng đã có dữ liệu.</td></tr>
+<tr><td>Thiết bị đã tắt</td><td>Vẫn cho xem lịch sử đã lưu của thiết bị đó.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Đối chiếu mã thiết bị, thời điểm, giá trị và đơn vị trên bảng với phản hồi API. AC-03, AC-10.</div>
+<h3>UC-05 · Lọc, chuyển trang và thử lại</h3>
+<p><b>Điều kiện và tác nhân.</b> Người theo dõi đã chọn thiết bị và loại phép đo.</p>
+<ol><li>Nhập khoảng giờ Việt Nam. Kiểm tra đầu nhỏ hơn cuối, chuyển sang UTC và gửi truy vấn.</li>
+<li>Dùng “Trang tiếp” khi còn con trỏ. “Trang trước” trở lại trang trước trong cùng truy vấn.</li>
+<li>Bấm “Tải mới” để đọc lại từ trang đầu. Khi đổi điều kiện lọc, bỏ con trỏ cũ.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Khoảng sai</td><td>Báo lỗi ngay tại trường nhập và chặn gửi.</td></tr>
+<tr><td>Lỗi trang tiếp</td><td>Cho thử lại đúng trang và khoảng ban đầu. Phản hồi cũ không được thay dữ liệu của truy vấn mới.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Chỉ hiện điểm có thời gian đo thuộc [đầu, cuối). Bảng và biểu đồ cùng đổi trang. AC-06, AC-09, AC-12.</div>
+<div class="footer"><span>docs/requirements/dashboard.md · mvp-frontend.md tại #40 (9a33573)</span><span>08</span></div>
+</section>
+<section id="p9" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>A4  /  UC-04 &amp; UC-06</span></div>
+<h2>Từ phép đo đến cảnh báo</h2><p class="intro">Ví dụ xuyên suốt dùng thiết bị A-01 thuộc BLD-A, ngưỡng mẫu 10 kW. Đây là cấu hình minh họa của nhóm.</p>
+<h3>UC-06 · Tiếp nhận phép đo</h3>
+<p><b>Điều kiện và tác nhân.</b> Simulator phát một bản tin mới. Broker, Worker và cơ sở dữ liệu đang hoạt động.</p>
+<ol><li>Gửi giá trị số 12 cho power_kw. Worker đối chiếu định dạng, chủ đề và danh mục thiết bị.</li>
+<li>Kiểm tra trùng lặp và xung đột. Lưu phép đo hợp lệ và tạo cảnh báo vì 12 lớn hơn 10.</li>
+<li>API cho phép tra phép đo và cảnh báo theo cùng message_id.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Gửi lại nguyên bản</td><td>Không thêm phép đo, cảnh báo hay thay đổi last_seen.</td></tr>
+<tr><td>Giá trị đúng 10 kW</td><td>Lưu phép đo mới hợp lệ, không tạo cảnh báo vượt ngưỡng.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Một phép đo 12 kW mới hợp lệ tạo đúng một cảnh báo. Kiểm tra ở DB và API trước khi đối chiếu UI. FR-01, FR-05, FR-06.</div>
+<h3>UC-04 · Điều tra cảnh báo</h3>
+<p><b>Điều kiện và tác nhân.</b> Người theo dõi mở Cảnh báo và muốn tìm nguồn phát sinh.</p>
+<ol><li>Chọn BLD-A rồi A-01. Đọc giá trị, ngưỡng, mô tả, thời điểm đo và thời điểm phát hiện.</li>
+<li>Mở lịch sử của thiết bị và đối chiếu điểm công suất đúng thời điểm đo.</li>
+</ol>
+<table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
+<tr><td>Đổi tòa nhà</td><td>Xóa lựa chọn thiết bị cũ. Danh sách lựa chọn phải bao quát các trang thiết bị trong phạm vi mới.</td></tr>
+<tr><td>Phép đo đến trễ</td><td>Giữ thời điểm đo gốc để người xem nhận ra sự kiện cũ.</td></tr>
+</table>
+<div class="notice"><b>Kết quả kiểm tra.</b> Cảnh báo và lịch sử đều gắn với A-01 của BLD-A. Không hiển thị chức năng xác nhận hoặc đóng cảnh báo. AC-04, AC-10, AC-12.</div>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>09</span></div>
+</section>
+<section id="p10" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>B1  /  SƠ ĐỒ TUẦN TỰ</span></div>
+<h2>Một lần phát và một lần đọc</h2><p class="intro">Thời gian đi từ trên xuống. Nét liền biểu diễn yêu cầu hoặc chuyển dữ liệu. Nét đứt ngang là phản hồi. Hai lượt chạy độc lập.</p>
+<h3>1. Ghi phép đo hợp lệ vượt ngưỡng</h3>
+<svg class="diagram" viewBox="0 0 700 449"><defs><marker id="ar4" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="3" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="62" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Simulator</text>
+<path d="M62 47V439" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="195" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="254" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Broker</text>
+<path d="M254 47V439" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="387" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="446" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Worker</text>
+<path d="M446 47V439" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="579" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="638" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">PostgreSQL</text>
+<path d="M638 47V439" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><path d="M62 92H254" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="158" y="81" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">PUBLISH · 12 kW</text>
+<path d="M254 144H62" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="158" y="133" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">PUBACK · QoS 1</text>
+<path d="M254 196H446" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="350" y="185" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Chuyển bản tin</text>
+<path d="M446 248H638" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="542" y="237" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Đọc và khóa thiết bị</text>
+<path d="M638 300H446" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="542" y="289" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">A-01 đang bật</text>
+<path d="M446 352H638" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="542" y="341" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Ghi phép đo và cảnh báo</text>
+<path d="M638 404H446" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="542" y="393" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Giao dịch thành công</text>
+</svg>
+<h3>2. Người dùng tra cảnh báo sau khi ghi thành công</h3>
+<svg class="diagram" viewBox="0 0 700 397"><defs><marker id="ar4" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="3" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="62" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Người dùng</text>
+<path d="M62 47V387" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="195" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="254" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Dashboard</text>
+<path d="M254 47V387" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="387" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="446" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">API</text>
+<path d="M446 47V387" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><rect x="579" y="5" width="118" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="638" y="31" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">PostgreSQL</text>
+<path d="M638 47V387" fill="none" stroke="#497789" stroke-width="1.7"  stroke-dasharray="5 4"/><path d="M62 92H254" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="158" y="81" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Chọn A-01</text>
+<path d="M254 144H446" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="350" y="133" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">GET /alerts</text>
+<path d="M446 196H638" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" /><text x="542" y="185" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Lọc theo A-01</text>
+<path d="M638 248H446" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="542" y="237" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Bản ghi cảnh báo</text>
+<path d="M446 300H254" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="350" y="289" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">200 · data + meta</text>
+<path d="M254 352H62" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar4)" stroke-dasharray="5 4"/><text x="158" y="341" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">12 kW, ngưỡng 10 kW</text>
+</svg>
+<div class="notice">PUBACK xác nhận bước giao tiếp với broker. Thời điểm broker chuyển tiếp và trả ACK có thể khác thứ tự minh họa. Muốn xác nhận toàn luồng cần đối chiếu dữ liệu đã lưu, phản hồi HTTP và nội dung trên màn hình.</div>
+<div class="footer"><span>UC-06 → UC-04  /  docs/architecture/mvp-system.md · hợp đồng MQTT và HTTP</span><span>10</span></div>
+</section>
+<section id="p11" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>B2  /  SƠ ĐỒ HOẠT ĐỘNG</span></div>
+<h2>Worker xử lý bản tin như thế nào?</h2><p class="intro">Luồng quyết định theo hợp đồng MVP và nhánh Worker #41. Mỗi nhánh bên phải mô tả kết quả cuối của trường hợp tương ứng.</p>
+<svg class="diagram" viewBox="0 0 700 644"><defs><marker id="ar5" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="70" y="2" width="260" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="200" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Nhận bản tin MQTT</text>
+<path d="M200 44V63" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><path d="M200 65l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="113" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">JSON và schema hợp lệ?</text>
+<path d="M380 108H460" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="416" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="462" y="76" width="235" height="64" fill="#fff4df" stroke="#dfbe7b" rx="10"/><text x="579.5" y="103.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Từ chối dữ liệu sai</text>
+<text x="579.5" y="122.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">định dạng hoặc giá trị</text>
+<path d="M200 151v21" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="229" y="166" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Có</text>
+<path d="M200 174l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="212.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Đúng thiết bị, đang bật?</text>
+<text x="200" y="231.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Topic khớp payload?</text>
+<path d="M380 217H460" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="416" y="210" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="462" y="185" width="235" height="64" fill="#fff4df" stroke="#dfbe7b" rx="10"/><text x="579.5" y="212.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Từ chối thiết bị lạ, tắt</text>
+<text x="579.5" y="231.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">hoặc sai liên kết</text>
+<path d="M200 260v21" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="229" y="275" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Có</text>
+<path d="M200 283l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="331" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">message_id mới?</text>
+<path d="M380 326H460" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="416" y="319" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="462" y="294" width="235" height="64" fill="#fff4df" stroke="#dfbe7b" rx="10"/><text x="579.5" y="321.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Cùng nội dung: bỏ qua</text>
+<text x="579.5" y="340.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Khác: báo xung đột</text>
+<path d="M200 369v21" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="229" y="384" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Có</text>
+<path d="M200 392l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="430.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Không trùng điểm đo,</text>
+<text x="200" y="449.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">khoảng đo hợp lệ?</text>
+<path d="M380 435H460" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="416" y="428" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="462" y="403" width="235" height="64" fill="#fff4df" stroke="#dfbe7b" rx="10"/><text x="579.5" y="430.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Từ chối điểm trùng</text>
+<text x="579.5" y="449.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">hoặc khoảng chồng lấn</text>
+<path d="M200 478v21" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="229" y="493" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Có</text>
+<path d="M200 501l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="549" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Công suất vượt ngưỡng?</text>
+<path d="M380 544H460" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="416" y="537" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="462" y="512" width="235" height="64" fill="#e6f4fa" stroke="#aacad9" rx="10"/><text x="579.5" y="539.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Lưu phép đo hợp lệ</text>
+<text x="579.5" y="558.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">không sinh cảnh báo</text>
+<path d="M200 587v11" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar5)" /><text x="229" y="602" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Có</text>
+<rect x="46" y="608" width="308" height="35" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="200" y="630.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Lưu phép đo và một cảnh báo</text>
+</svg>
+<div class="notice"><b>Trước khi lưu</b> · Tính cờ đến trễ và sai thứ tự theo thời gian nguồn. Với bản tin bị từ chối hoặc trùng, không tạo thêm dữ liệu và không cập nhật lần liên lạc.</div>
+<p>Nhánh thiết bị tắt dùng DEVICE_DISABLED theo #41. Cách xử lý bản tin tồn đọng sau khi bật lại vẫn là giới hạn cần theo dõi.</p>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>11</span></div>
+</section>
+<section id="p12" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>B3  /  SƠ ĐỒ TRẠNG THÁI</span></div>
+<h2>Thiết bị có đang gửi dữ liệu?</h2><p class="intro">API tính lại trạng thái tại thời điểm tạo phản hồi. Kiểm tra từ trên xuống và dừng ở điều kiện đầu tiên đúng. P là chu kỳ của thiết bị.</p>
+<svg class="diagram" viewBox="0 0 700 438"><defs><marker id="ar6" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="53" y="1" width="294" height="42" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="200" y="27" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Đọc trạng thái từ danh mục</text>
+<path d="M200 43V62" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><path d="M200 64l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="112" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Thiết bị đã bị tắt?</text>
+<path d="M380 107H468" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="422" y="99" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Có</text>
+<rect x="470" y="79" width="225" height="56" fill="#fff3db" stroke="#dabe86" rx="10"/><text x="582.5" y="102.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">DISABLED</text>
+<text x="582.5" y="121.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Tắt trong danh mục</text>
+<path d="M200 150v24" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="244" y="167" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<path d="M200 177l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="225" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Chưa có lần nhận hợp lệ?</text>
+<path d="M380 220H468" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="422" y="212" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Có</text>
+<rect x="470" y="192" width="225" height="56" fill="#fff3db" stroke="#dabe86" rx="10"/><text x="582.5" y="215.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">UNKNOWN</text>
+<text x="582.5" y="234.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Chưa có tín hiệu</text>
+<path d="M200 263v24" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="244" y="280" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<path d="M200 290l180 43 -180 43 -180 -43Z" fill="#e2f4f1" stroke="#549e9f"/><text x="200" y="338" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Đã im lặng ít nhất 3 × P?</text>
+<path d="M380 333H468" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="422" y="325" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Có</text>
+<rect x="470" y="305" width="225" height="56" fill="#fff3db" stroke="#dabe86" rx="10"/><text x="582.5" y="328.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">OFFLINE</text>
+<text x="582.5" y="347.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Mất tín hiệu</text>
+<path d="M200 376v24" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar6)" /><text x="244" y="393" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Không</text>
+<rect x="62" y="401" width="276" height="32" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="200" y="422" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">ONLINE  ·  Còn liên lạc</text>
+</svg>
+<h3>Ví dụ kiểm tra đồng hồ với P = 60 giây</h3>
+<table><colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup><tr><th>Thời gian UTC</th><th>Sự kiện</th><th>Kết quả kỳ vọng</th></tr>
+<tr><td>10:00:00</td><td>Nhận lần đầu, đo lúc 10:00.</td><td>Online, dữ liệu mới.</td></tr>
+<tr><td>10:02:59</td><td>Chưa nhận thêm trong 179 giây.</td><td>Vẫn online.</td></tr>
+<tr><td>10:03:00</td><td>Đủ 180 giây chưa nhận thêm.</td><td>Offline và dữ liệu cũ.</td></tr>
+<tr><td>10:03:05</td><td>Nhận phép đo hợp lệ mới có thời điểm đo 10:00:01.</td><td>Online trở lại, dữ liệu vẫn cũ vì đã 184 giây.</td></tr>
+<tr><td>10:03:10</td><td>Nhận phép đo lúc 10:03:09.</td><td>Online và dữ liệu mới.</td></tr>
+</table>
+<div class="notice">Trạng thái liên lạc dùng last_seen. Độ cũ dùng latest_event_time. Nếu API lỗi, Dashboard báo lỗi tải và không suy ra rằng thiết bị đã mất tín hiệu.</div>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>12</span></div>
+</section>
+<section id="p13" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>B4  /  LUỒNG GIAO DIỆN</span></div>
+<h2>Điều hướng và phản hồi của Dashboard</h2><p class="intro">Người dùng có thể bắt đầu từ Tổng quan hoặc Cảnh báo. Hai đường cùng dẫn tới lịch sử của một thiết bị.</p>
+<svg class="diagram" viewBox="0 0 700 274"><defs><marker id="ar7" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="10" y="2" width="280" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="150" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Tổng quan · BLD-A</text>
+<rect x="410" y="2" width="280" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="550" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Cảnh báo · BLD-A / A-01</text>
+<path d="M150 56V112" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><text x="226" y="89" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Chọn tòa nhà</text>
+<rect x="10" y="114" width="280" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="150" y="146" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Thiết bị · A-01 và A-02</text>
+<path d="M150 168V242H201" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><text x="90" y="208" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Chọn A-01</text>
+<path d="M550 56V242H500" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><text x="606" y="140" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Mở lịch sử</text>
+<rect x="203" y="215" width="295" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="350.5" y="237.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Lịch sử A-01</text>
+<text x="350.5" y="256.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Biểu đồ và bảng cùng trang</text>
+</svg>
+<h3>Vòng đời của một truy vấn</h3>
+<svg class="diagram" viewBox="0 0 700 222"><defs><marker id="ar7" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="210" y="3" width="280" height="40" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="350" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Đang tải · giữ bộ lọc</text>
+<path d="M350 43V76H110V122" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><path d="M350 76V122" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><path d="M350 76H540V122" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" /><text x="156" y="103" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">200 + bản ghi</text>
+<text x="389" y="103" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">200 + []</text>
+<text x="616" y="103" text-anchor="middle" font-size="14" font-weight="600" fill="#143951">Lỗi hoặc quá hạn</text>
+<rect x="2" y="124" width="216" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="110" y="146.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Hiện dữ liệu</text>
+<text x="110" y="165.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">đúng phạm vi</text>
+<rect x="242" y="124" width="216" height="54" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="350" y="146.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Hiện trạng thái rỗng</text>
+<text x="350" y="165.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">và phạm vi</text>
+<rect x="482" y="124" width="216" height="54" fill="#fff3dc" stroke="#dbbf7d" rx="10"/><text x="590" y="146.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Báo lỗi</text>
+<text x="590" y="165.5" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Cho phép thử lại</text>
+<path d="M681 124V23H491" fill="none" stroke="#497789" stroke-width="1.7" marker-end="url(#ar7)" stroke-dasharray="5 4"/><text x="540" y="14" text-anchor="middle" font-size="13" font-weight="600" fill="#143951">Thử lại</text>
+</svg>
+<table><colgroup><col style="width:27%"><col style="width:73%"></colgroup><tr><th>Thao tác</th><th>Quy tắc theo #40</th></tr>
+<tr><td>Tự cập nhật</td><td>Mỗi 15 giây khi tab hiển thị trên trang đầu của Tổng quan, Thiết bị và Cảnh báo. Tránh gửi chồng. Lịch sử cập nhật thủ công.</td></tr>
+<tr><td>Đổi bộ lọc</td><td>Bỏ con trỏ cũ và bỏ qua phản hồi thuộc truy vấn trước. Đổi tòa nhà thì xóa lựa chọn thiết bị không còn phù hợp.</td></tr>
+<tr><td>Lỗi khi làm mới</td><td>Giữ dữ liệu cũ cùng thời điểm thành công gần nhất. Báo lỗi cập nhật, không gắn nhãn mới cho dữ liệu cũ.</td></tr>
+<tr><td>Thử lại hoặc tải mới</td><td>Thử lại giữ truy vấn và trang. Tải mới ở Lịch sử và Cảnh báo quay về trang đầu. Tổng quan chỉ dịch khoảng khi yêu cầu khoảng mới.</td></tr>
+</table>
+<div class="footer"><span>docs/requirements/dashboard.md · mvp-frontend.md tại #40 (9a33573)</span><span>13</span></div>
+</section>
+<section id="p14" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>04 · HÀNH TRÌNH NGƯỜI DÙNG</span></div>
+ <div class="eyebrow">FLOW-01 đến FLOW-05</div>
+ <h2>Từ tổng quan đến chi tiết</h2>
+ <div class="strip"><div class="step"><strong>01 · Tổng quan</strong>Chọn tòa nhà và quan sát số liệu.</div>
+<span class="arrow">›</span><div class="step"><strong>02 · Thiết bị</strong>Lọc theo tòa nhà, xem trạng thái.</div>
+<span class="arrow">›</span><div class="step"><strong>03 · Lịch sử</strong>Chọn phép đo và khoảng thời gian.</div>
+<span class="arrow">›</span><div class="step"><strong>04 · Cảnh báo</strong>Xem bất thường và đối tượng liên quan.</div>
+</div>
+ <table><colgroup><col style="width:25%"><col style="width:43%"><col style="width:32%"></colgroup><thead><tr><th>Màn hình</th><th>Nội dung chính</th><th>Thao tác</th></tr>
+</thead><tbody>
+ <tr><td><strong>Tổng quan</strong></td><td>Tòa nhà, điện năng, đơn vị, khoảng xem, độ đầy đủ / dữ liệu cũ khi có.</td><td>Chọn tòa nhà; làm mới khoảng xem theo thiết kế MVP.</td></tr>
+ <tr><td><strong>Thiết bị</strong></td><td>ID, tên, tòa nhà, trạng thái và lần liên lạc gần nhất.</td><td>Lọc tòa nhà; chọn thiết bị để xem lịch sử.</td></tr>
+ <tr><td><strong>Lịch sử</strong></td><td>Thời điểm đo, giá trị, đơn vị; nhãn dữ liệu trễ / sai thứ tự khi nguồn cung cấp.</td><td>Lọc metric và thời gian, duyệt các trang kết quả.</td></tr>
+ <tr><td><strong>Cảnh báo</strong></td><td>Thiết bị/tòa nhà, giá trị và thông tin cảnh báo do Backend trả về.</td><td>Lọc; mở lịch sử thiết bị liên quan.</td></tr>
+ </tbody></table>
+ <div class="notice"><strong>Thống nhất giao diện:</strong> Tài đã chốt lịch sử dùng “Trang trước / Trang tiếp” cho MVP tại review #40. Một tài liệu trên main còn mô tả “tải thêm”; bản cập nhật nằm trong PR #40 chưa merge, cần đồng bộ khi PR được xử lý.</div>
+ <div class="footer"><span>Đối chiếu FLOW-01…05 trong dashboard.md</span><span>14</span></div>
+</section>
+
+<section id="p15" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>05 · NGHIỆM THU DASHBOARD</span></div>
+ <div class="eyebrow">Các tiêu chí từ tài liệu Dashboard</div>
+ <h2>AC-01 đến AC-12</h2>
+ <table class="smalltable"><colgroup><col style="width:12%"><col style="width:88%"></colgroup><thead><tr><th>Mã</th><th>Tiêu chí có thể kiểm tra</th></tr>
+</thead><tbody>
+ <tr><td class="tag">AC-01</td><td>Hiển thị đúng từng tòa nhà cùng giá trị, đơn vị và khoảng thời gian; không tráo dữ liệu.</td></tr>
+ <tr><td class="tag">AC-02</td><td>Chỉ hiện thiết bị thuộc phạm vi đang xem và đúng liên hệ thiết bị - tòa nhà.</td></tr>
+ <tr><td class="tag">AC-03</td><td>Chỉ hiện bản ghi phù hợp cảm biến và điều kiện; có thời điểm, giá trị, đơn vị theo contract.</td></tr>
+ <tr><td class="tag">AC-04</td><td>Hiện cảnh báo được cung cấp, gắn đúng đối tượng và các trường mô tả theo contract.</td></tr>
+ <tr><td class="tag">AC-05</td><td>Phân biệt đúng thiết bị offline với thiết bị online trong cùng bộ dữ liệu.</td></tr>
+ <tr><td class="tag">AC-06</td><td>Lịch sử đúng đối tượng và khoảng thời gian; không hiện bản ghi ngoài điều kiện.</td></tr>
+ <tr><td class="tag">AC-07</td><td>Hiện trạng thái đang tải khi chờ; kết thúc khi có kết quả hoặc lỗi.</td></tr>
+ <tr><td class="tag">AC-08</td><td>Truy vấn thành công nhưng rỗng được hiển thị là không có dữ liệu, không nhầm là lỗi.</td></tr>
+ <tr><td class="tag">AC-09</td><td>Lỗi được thông báo; thử lại với cùng truy vấn và điều kiện hiện tại.</td></tr>
+ <tr><td class="tag">AC-10</td><td>Dữ liệu cũ / trễ được gắn nhãn, giữ thời gian nguồn và không bị mô tả như mới.</td></tr>
+ <tr><td class="tag">AC-11</td><td>Trạng thái offline được thể hiện độc lập với lỗi tải dữ liệu của Dashboard.</td></tr>
+ <tr><td class="tag">AC-12</td><td>Tổng quan, lịch sử và cảnh báo nhất quán theo đúng tòa nhà / thiết bị.</td></tr>
+ </tbody></table>
+ <p class="tiny muted">Các câu trên là diễn giải ngắn để tiện đọc. Văn bản và điều kiện kiểm tra chi tiết nằm trong docs/requirements/dashboard.md. Có tiêu chí không đồng nghĩa đã nghiệm thu.</p>
+ <div class="footer"><span>AC là điều kiện kiểm tra, không phải kết quả test</span><span>15</span></div>
+</section>
+
+<section id="p16" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>C1  /  MÔ HÌNH DỮ LIỆU</span></div>
+<h2>Quan hệ giữa các đối tượng</h2><p class="intro">Sơ đồ thực thể ở mức nghiệp vụ. Các thuộc tính lấy từ đối tượng trao đổi qua API. Tên và cấu trúc bảng vật lý có thể khác.</p>
+<svg class="diagram" viewBox="0 0 700 465"><defs><marker id="ar8" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><rect x="3" y="5" width="274" height="179" fill="#f4faf9" stroke="#79bcb5" rx="10"/><rect x="3" y="5" width="274" height="42" fill="#13495c" stroke="#79bcb5" rx="10"/><text x="140" y="30" text-anchor="middle" font-size="17" font-weight="600" fill="white">Tòa nhà</text>
+<text x="140" y="74" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">building_id · mã tòa nhà</text>
+<text x="140" y="102" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">name · tên hiển thị</text>
+<rect x="423" y="5" width="274" height="179" fill="#f4faf9" stroke="#79bcb5" rx="10"/><rect x="423" y="5" width="274" height="42" fill="#13495c" stroke="#79bcb5" rx="10"/><text x="560" y="30" text-anchor="middle" font-size="17" font-weight="600" fill="white">Thiết bị</text>
+<text x="560" y="74" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">device_id · mã thiết bị</text>
+<text x="560" y="102" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">building_id · liên kết tòa nhà</text>
+<text x="560" y="130" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">enabled · period_seconds</text>
+<text x="560" y="158" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">last_seen · latest_event_time</text>
+<rect x="3" y="278" width="274" height="179" fill="#f4faf9" stroke="#79bcb5" rx="10"/><rect x="3" y="278" width="274" height="42" fill="#13495c" stroke="#79bcb5" rx="10"/><text x="140" y="303" text-anchor="middle" font-size="17" font-weight="600" fill="white">Cảnh báo</text>
+<text x="140" y="347" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">alert_id · mã cảnh báo</text>
+<text x="140" y="375" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">message_id · phép đo nguồn</text>
+<text x="140" y="403" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">threshold · value · unit</text>
+<text x="140" y="431" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">event_time · detected_at</text>
+<rect x="423" y="278" width="274" height="179" fill="#f4faf9" stroke="#79bcb5" rx="10"/><rect x="423" y="278" width="274" height="42" fill="#13495c" stroke="#79bcb5" rx="10"/><text x="560" y="303" text-anchor="middle" font-size="17" font-weight="600" fill="white">Phép đo</text>
+<text x="560" y="347" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">message_id · mã bản tin</text>
+<text x="560" y="375" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">device_id · metric · value</text>
+<text x="560" y="403" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">event_time · received_at</text>
+<text x="560" y="431" text-anchor="middle" font-size="15" font-weight="400" fill="#254859">interval_start · cờ chất lượng</text>
+<path d="M277 92H423" fill="none" stroke="#497789" stroke-width="1.7"  /><text x="350" y="78" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">1  —  0..n</text>
+<path d="M560 184V278" fill="none" stroke="#497789" stroke-width="1.7"  /><text x="578" y="206" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">1</text>
+<text x="590" y="265" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">0..n</text>
+<path d="M277 363H423" fill="none" stroke="#497789" stroke-width="1.7"  /><text x="350" y="348" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">0..1  —  1</text>
+</svg>
+<h3>Ràng buộc cần kiểm tra</h3>
+<table><colgroup><col style="width:32%"><col style="width:68%"></colgroup><tr><th>Quan hệ</th><th>Diễn giải</th></tr>
+<tr><td>Tòa nhà → thiết bị</td><td>Một thiết bị thuộc một tòa nhà trong danh mục. Mã tòa nhà và thiết bị trên topic, payload và danh mục phải khớp.</td></tr>
+<tr><td>Thiết bị → phép đo</td><td>Một thiết bị có thể chưa gửi gì. Không ghi thêm một điểm cùng thiết bị, loại phép đo và thời điểm đo dù mã bản tin khác.</td></tr>
+<tr><td>Phép đo → cảnh báo</td><td>Mỗi cảnh báo gắn với một phép đo công suất. Một phép đo có tối đa một cảnh báo. Dùng message_id để đối chiếu.</td></tr>
+</table>
+<div class="notice">Tổng quan là kết quả tính cho khoảng thời gian đã chọn. Không cộng trực tiếp các giá trị công suất kW để tạo điện năng kWh.</div>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>16</span></div>
+</section>
+<section id="p17" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>C2  /  GIAO TIẾP</span></div>
+<h2>Dữ liệu vào và các truy vấn đọc</h2><p class="intro">Ví dụ một bản tin theo hợp đồng MQTT. Dữ liệu minh họa phục vụ kiểm thử, không phải số đo thực tế của trường.</p>
+<h3>Topic · campus/v1/BLD-A/A-01/readings</h3>
+<pre>{
+  "schema_version": "1.0",
+  "message_id": "00000000-0000-4000-8000-000000000001",
+  "building_id": "BLD-A",
+  "device_id": "A-01",
+  "event_time": "2026-10-27T00:01:00Z",
+  "metric": "power_kw",
+  "value": 12
+}</pre><p>QoS 1, không giữ bản tin trên broker (retain=false). JSON UTF-8 tối đa 4.096 byte. Backend bổ sung thời điểm nhận và đơn vị. Với energy_kwh, phải có interval_start trước event_time. Với power_kw, bỏ trường này.</p>
+<h3>HTTP GET · tiền tố /api/v1</h3>
+<table><colgroup><col style="width:34%"><col style="width:31%"><col style="width:35%"></colgroup><tr><th>Đường dẫn</th><th>Tham số</th><th>Phản hồi cần đối chiếu</th></tr>
+<tr><td>/buildings/summary</td><td>start, end. Có thể lọc building_id.</td><td>Điện năng, tỷ lệ phủ, số khoảng đo và độ cũ theo tòa nhà.</td></tr>
+<tr><td>/devices</td><td>building_id, limit, cursor tùy chọn.</td><td>Trạng thái, lần nhận gần nhất, chu kỳ, độ cũ.</td></tr>
+<tr><td>/devices/{device_id}/readings</td><td>metric, start, end. Có thể thêm limit và cursor.</td><td>Điểm đo theo event_time rồi message_id tăng dần.</td></tr>
+<tr><td>/alerts</td><td>building_id, device_id, limit, cursor tùy chọn.</td><td>Cảnh báo theo detected_at rồi alert_id giảm dần.</td></tr>
+<tr><td>/health/ready</td><td>Không có.</td><td>200 khi kết nối được DB, 503 nếu DB không sẵn sàng.</td></tr>
+</table>
+<h3>Phân biệt dữ liệu rỗng và lỗi</h3>
+<p>Phản hồi thành công gồm data và meta. Danh sách rỗng vẫn trả 200. Với các danh sách phân trang, next_cursor bằng null nghĩa là hết trang. Tổng quan không phân trang.</p>
+<div class="notice">404 khi mã đúng dạng nhưng không tồn tại. 422 khi bộ lọc không khớp, sai khoảng hoặc con trỏ không hợp lệ. 503 khi dịch vụ phụ thuộc chưa sẵn sàng. Khi báo lỗi, lưu request_id để đối chiếu.</div>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>17</span></div>
+</section>
+<section id="p18" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>C3  /  VÍ DỤ TÍNH TOÁN</span></div>
+<h2>Vì sao tổng quan và lịch sử khác nhau?</h2><p class="intro">Ví dụ giả định một tòa nhà có đúng hai thiết bị đang bật. Truy vấn từ 10:00 đến 10:02 UTC. Mỗi ô là một phút.</p>
+<svg class="diagram" viewBox="0 0 700 233"><defs><marker id="ar10" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#497789"/></marker></defs><text x="256" y="26" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">10:00 → 10:01</text>
+<text x="544" y="26" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">10:01 → 10:02</text>
+<text x="53" y="90" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">A-01</text>
+<text x="53" y="176" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">A-02</text>
+<rect x="115" y="50" width="282" height="68" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="256" y="89" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">0,20 kWh</text>
+<rect x="403" y="50" width="282" height="68" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="544" y="89" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">0,10 kWh</text>
+<rect x="115" y="138" width="282" height="68" fill="#e5f5f2" stroke="#79bcb5" rx="10"/><text x="256" y="177" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">0,15 kWh</text>
+<rect x="403" y="138" width="282" height="68" fill="#fff1d8" stroke="#d9b56d" rx="10"/><text x="544" y="177" text-anchor="middle" font-size="15" font-weight="600" fill="#143951">Thiếu khoảng đo</text>
+</svg>
+<h3>Phép tính kỳ vọng</h3>
+<table><colgroup><col style="width:30%"><col style="width:43%"><col style="width:27%"></colgroup><tr><th>Đại lượng</th><th>Cách tính</th><th>Kết quả</th></tr>
+<tr><td>Điện năng</td><td>0,20 + 0,10 + 0,15</td><td>0,45 kWh</td></tr>
+<tr><td>Thời gian đã đo</td><td>3 khoảng × 60 giây</td><td>180 giây</td></tr>
+<tr><td>Thời gian cần phủ</td><td>2 thiết bị × 120 giây</td><td>240 giây</td></tr>
+<tr><td>Độ phủ</td><td>180 / 240</td><td>75% · một phần</td></tr>
+</table>
+<div class="notice">Dashboard cần ghi “Điện năng ghi nhận — dữ liệu chưa đầy đủ”. Không tự điền 0 cho ô thiếu và không ước tính thay phần chưa đo.</div>
+<h3>Kiểm tra điểm đúng biên 10:02</h3>
+<p><b>Tổng quan</b> tính cả khoảng 10:01–10:02 vì toàn bộ khoảng đo nằm trong khoảng truy vấn. Khoảng cắt qua biên bị loại, không chia tỷ lệ.</p>
+<p><b>Lịch sử</b> lọc theo thời điểm đo, lấy mốc đầu và loại mốc cuối. Khi xem A-01 với cùng khoảng, điểm 10:01 xuất hiện còn điểm 10:02 nằm ngoài kết quả. Muốn xem điểm này, chọn mốc cuối muộn hơn.</p>
+<h3>Khi không có khoảng đo hợp lệ</h3>
+<p>Độ phủ bằng 0, điện năng trả về null. Nếu đủ bốn khoảng và mỗi khoảng đo được 0 kWh, độ phủ là 100% và điện năng bằng 0 kWh.</p>
+<div class="footer"><span>docs/contracts/mvp-api.md · mvp-mqtt.md  /  Baseline MVP được duyệt một phần</span><span>18</span></div>
+</section>
+<section id="p19" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>06 · DỮ LIỆU &amp; THIẾT KẾ MVP</span></div>
+ <div class="eyebrow">Quy ước kỹ thuật</div>
+ <h2>Dữ liệu được hiểu như thế nào?</h2>
+ <div class="notice warn"><strong>Trạng thái:</strong> Các thông số và quy tắc dưới đây lấy từ baseline MVP trên main, được ghi nhận chấp nhận một phần. Chúng là thiết kế / cấu hình của nhóm, không phải ngưỡng bắt buộc do giảng viên hay ngành điện quy định.</div>
+ <table><colgroup><col style="width:30%"><col style="width:70%"></colgroup><thead><tr><th>Khái niệm</th><th>Quy ước trong baseline MVP</th></tr>
+</thead><tbody>
+ <tr><td><strong>Định danh và thời gian</strong></td><td>Reading gắn với building, device, message_id và event_time; Backend ghi received_at. Truyền/lưu UTC, giao diện dùng giờ Việt Nam.</td></tr>
+ <tr><td><strong>Phép đo</strong></td><td>power_kw là công suất; energy_kwh là điện năng của một khoảng đo có interval_start, không phải công tơ tích lũy.</td></tr>
+ <tr><td><strong>Trùng / không hợp lệ</strong></td><td>Bản trùng hợp lệ không tạo thêm reading/alert; dữ liệu sai schema hoặc không khớp registry bị từ chối theo contract.</td></tr>
+ <tr><td><strong>Trễ / sai thứ tự</strong></td><td>Bản hợp lệ vẫn được lưu cùng nhãn; lịch sử sắp theo thời điểm đo. Hai trạng thái có thể cùng xuất hiện.</td></tr>
+ <tr><td><strong>Offline và dữ liệu cũ</strong></td><td>Offline dựa vào lần nhận hợp lệ gần nhất; độ cũ dựa vào thời điểm đo mới nhất. Hai thông tin có thể khác nhau.</td></tr>
+ <tr><td><strong>Cảnh báo</strong></td><td>Baseline demo dùng power_kw lớn hơn ngưỡng cấu hình; giá trị bằng ngưỡng không tạo cảnh báo theo quy tắc đó.</td></tr>
+ </tbody></table>
+ <p><strong>Fixture minh họa:</strong> chu kỳ 60 giây, ngưỡng 10 kW, offline sau ít nhất 3 chu kỳ và polling 15 giây ở những màn hình được cấu hình. Đây là cấu hình thử nghiệm, không phải cam kết SLA.</p>
+ <div class="footer"><span>Chi tiết và phiên bản: docs/contracts/mvp-mqtt.md · mvp-api.md</span><span>19</span></div>
+</section>
+
+<section id="p20" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>07 · CÔNG NGHỆ &amp; REPOSITORY</span></div>
+ <div class="eyebrow">Lựa chọn của nhóm cho MVP</div>
+ <h2>Công nghệ và cách tổ chức</h2>
+ <p class="muted">Bảng này mô tả lựa chọn / triển khai đã được tài liệu hóa, không coi công nghệ gợi ý là yêu cầu bắt buộc của giảng viên. Trạng thái duyệt của từng phần theo baseline và PR liên quan.</p>
+ <table><colgroup><col style="width:25%"><col style="width:41%"><col style="width:34%"></colgroup><thead><tr><th>Thành phần</th><th>Công nghệ / cách triển khai MVP</th><th>Vai trò</th></tr>
+</thead><tbody>
+ <tr><td><strong>Web Dashboard</strong></td><td>React, TypeScript, Vite; Node 22 trong quy trình build.</td><td>Hiển thị, lọc và truy vấn qua API.</td></tr>
+ <tr><td><strong>Backend / Worker</strong></td><td>Python 3.12, FastAPI, SQLAlchemy, Alembic; Worker chạy riêng API.</td><td>Nhận, kiểm tra, lưu và cung cấp dữ liệu.</td></tr>
+ <tr><td><strong>Dữ liệu / MQTT</strong></td><td>PostgreSQL 16; Mosquitto MQTT 3.1.1 và Paho MQTT.</td><td>Lưu lịch sử; trao đổi bản tin từ Simulator.</td></tr>
+ <tr><td><strong>Kiểm thử / chạy</strong></td><td>pytest, Vitest / Testing Library, Playwright; GitHub Actions và Docker Compose.</td><td>Kiểm thử, build và thiết lập môi trường.</td></tr>
+ </tbody></table>
+ <h3>Vị trí trong repository</h3>
+ <p><strong>docs/</strong> lưu requirements, architecture, contracts, testing và decisions; <strong>src/</strong> gồm frontend, backend và simulator; <strong>tests/</strong> chứa integration, e2e, load; <strong>infrastructure/docker/</strong> và <strong>.github/workflows/</strong> phục vụ môi trường và CI.</p>
+ <div class="notice"><strong>Bảo trì:</strong> khi thay đổi contract, các thành phần sản xuất và tiêu thụ dữ liệu cần được đối chiếu cùng test. Không commit file bí mật, dependencies đã cài hoặc sản phẩm build.</div>
+ <div class="footer"><span>Nguồn: mvp-baseline.md · README.md · AGENTS.md</span><span>20</span></div>
+</section>
+
+<section id="p21" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>D1  /  MA TRẬN NGHIỆM THU</span></div>
+<h2>Kiểm tra 12 tiêu chí trên Dashboard</h2><p class="intro">Bộ ca kiểm tra đề xuất cho buổi nghiệm thu. Mỗi hàng nêu điều kiện và kết quả mong đợi. Chỉ đánh dấu đạt sau khi chạy trên phiên bản cần nộp.</p>
+<table><colgroup><col style="width:8%"><col style="width:11%"><col style="width:39%"><col style="width:42%"></colgroup><tr><th>AC</th><th>UC</th><th>Dữ liệu và thao tác</th><th>Điều kiện đạt</th></tr>
+<tr><td>01</td><td>01</td><td>Cho A và B có số kWh khác nhau. Mở Tổng quan.</td><td>Mỗi tòa nhà xuất hiện một lần, đúng số, đơn vị và khoảng.</td></tr>
+<tr><td>02</td><td>02</td><td>Chọn BLD-A trong dữ liệu mẫu.</td><td>Có A-01, A-02. Không lẫn B-01.</td></tr>
+<tr><td>03</td><td>03</td><td>Xem power_kw rồi energy_kwh của A-01.</td><td>Đúng thời điểm, giá trị, đơn vị kW rồi kWh, không lẫn loại đo.</td></tr>
+<tr><td>04</td><td>04</td><td>Tạo hai điểm 10 và 12 kW với ngưỡng mẫu 10.</td><td>Chỉ điểm 12 tạo cảnh báo, đúng mã thiết bị và thời điểm.</td></tr>
+<tr><td>05</td><td>02</td><td>Giữ A-01 gửi đều, cho A-02 im lặng đủ ba chu kỳ.</td><td>A-02 offline, A-01 online. Sau phép đo mới hợp lệ, A-02 online.</td></tr>
+<tr><td>06</td><td>05</td><td>Có điểm đúng đầu, giữa và đúng cuối khoảng.</td><td>Lấy điểm đầu và giữa, loại điểm cuối.</td></tr>
+<tr><td>07</td><td>01–05</td><td>Trì hoãn phản hồi đầu tiên, sau đó trả kết quả.</td><td>Có trạng thái đang tải và kết thúc khi thành công hoặc lỗi.</td></tr>
+<tr><td>08</td><td>05</td><td>Truy vấn khoảng không có điểm, API trả 200 với danh sách rỗng.</td><td>Hiện phạm vi và thông báo không có dữ liệu. Không báo lỗi.</td></tr>
+<tr><td>09</td><td>05</td><td>Gây lỗi ở trang tiếp rồi thử lại.</td><td>Giữ thiết bị, loại đo, khoảng và con trỏ khi gửi lại.</td></tr>
+<tr><td>10</td><td>03</td><td>Gửi phép đo cũ hợp lệ, nhận sau hơn hai chu kỳ.</td><td>Hiện cờ trễ theo API, không thay thời điểm đo bằng giờ nhận.</td></tr>
+<tr><td>11</td><td>02</td><td>Làm API lỗi khi có thiết bị đang online.</td><td>Báo lỗi tải độc lập. Không tự chuyển thiết bị thành offline.</td></tr>
+<tr><td>12</td><td>01–05</td><td>Đổi nhanh A sang B, để phản hồi A về sau. Đối chiếu cả bốn màn hình.</td><td>Dữ liệu cũ không ghi đè lựa chọn mới. Mọi liên kết trỏ đúng thiết bị.</td></tr>
+</table>
+<div class="notice"><b>Ghi bằng chứng</b> · Mã AC, SHA, môi trường, dữ liệu đầu vào, phản hồi API, ảnh giao diện, kết quả thực tế và liên kết lỗi nếu có. Với ca lỗi có thể dùng phản hồi mô phỏng và ghi rõ phạm vi.</div>
+<div class="footer"><span>docs/requirements/dashboard.md · mvp-frontend.md tại #40 (9a33573)</span><span>21</span></div>
+</section>
+<section id="p22" class="page"><div class="top"><span>APP-05 / ĐẶC TẢ CHI TIẾT</span><span>D2  /  KIỂM THỬ TÍCH HỢP</span></div>
+<h2>Bảy kịch bản từ Simulator</h2><p class="intro">Dùng dữ liệu thử cô lập. Ghi số bản tin gửi, số được nhận và số bản ghi mới riêng cho từng ca. Chờ Worker xử lý xong trước khi đếm.</p>
+<table><colgroup><col style="width:20%"><col style="width:36%"><col style="width:44%"></colgroup><tr><th>Chế độ</th><th>Thiết lập</th><th>Đối chiếu kết quả mong đợi</th></tr>
+<tr><td>normal</td><td>Ba thiết bị, một chu kỳ, hai loại đo mỗi thiết bị.</td><td>Sáu phép đo mới hợp lệ. Đối chiếu mã, giờ đo, đơn vị ở API và Dashboard.</td></tr>
+<tr><td>duplicate</td><td>Gửi lại nguyên topic và nội dung của bản tin đã lưu.</td><td>Số phép đo và cảnh báo không tăng. last_seen không đổi do bản sao.</td></tr>
+<tr><td>invalid</td><td>Thiếu trường, sai kiểu, sai thời gian, thiết bị lạ, sai topic hoặc quá kích thước.</td><td>Không ghi dữ liệu sai. Kiểm tra mã từ chối và xác nhận một bản hợp lệ sau đó vẫn được xử lý.</td></tr>
+<tr><td>late</td><td>Dùng thời điểm đo cũ hơn lúc nhận một giờ và khoảng chưa trùng.</td><td>Lưu với is_late. Không đẩy mốc đo mới nhất lùi lại. Kiểm tra đúng khoảng lịch sử cũ.</td></tr>
+<tr><td>out-of-order</td><td>Gửi phút thứ ba trước phút thứ hai cho cùng thiết bị và loại đo.</td><td>Cả hai được lưu. Phút thứ hai có cờ sai thứ tự. Lịch sử hiển thị theo thời điểm đo.</td></tr>
+<tr><td>offline</td><td>Cho A-02 ngừng gửi ít nhất ba chu kỳ sau lần nhận hợp lệ, sau đó gửi lại.</td><td>A-02 chuyển offline rồi online. Kiểm tra các thiết bị khác vẫn đang gửi và quan sát độ cũ riêng.</td></tr>
+<tr><td>load</td><td>Chốt số thiết bị, tốc độ, số chu kỳ và seed trước lượt chạy hữu hạn.</td><td>Đối chiếu số bản tin hợp lệ duy nhất với DB, số cảnh báo và kết quả API. Ghi sai lệch và thời gian xử lý.</td></tr>
+</table>
+<h3>Kết quả thử riêng trên #58 · 071e6cc</h3>
+<p>Lượt tải nhỏ ghi nhận 60/60 phép đo và 6/6 cảnh báo. Thử ngừng và phát lại A-02 đã quan sát được quá trình mất tín hiệu và phục hồi. Dữ liệu dùng thời điểm lịch sử nên kết quả này không chứng minh độ mới của bản Simulator đã sửa.</p>
+<div class="notice">Khi nghiệm thu lại, ghi SHA của từng thành phần. Chạy cả HTTP thật và trình duyệt. Kết quả qua TestClient chỉ xác nhận lớp ứng dụng API trong tiến trình kiểm thử.</div>
+<div class="footer"><span>docs/testing/mqtt-dashboard-trial.md tại #58 · docs/contracts/mvp-mqtt.md</span><span>22</span></div>
+</section>
+<section id="p23" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>08 · KIỂM THỬ</span></div>
+ <div class="eyebrow">Truy vết và bằng chứng</div>
+ <h2>Nhóm kiểm chứng bằng cách nào?</h2>
+ <table><colgroup><col style="width:23%"><col style="width:47%"><col style="width:30%"></colgroup><thead><tr><th>Nhóm yêu cầu</th><th>Kịch bản cần đối chiếu</th><th>Tham chiếu</th></tr>
+</thead><tbody>
+ <tr><td>MQTT / dữ liệu</td><td>Hợp lệ, sai schema, thiết bị lạ, duplicate; so sánh số bản tin và reading được lưu.</td><td>TC-01–04, TC-15, TC-17</td></tr>
+ <tr><td>Trạng thái thiết bị</td><td>Ngừng gửi đủ khoảng chờ, quan sát offline, gửi lại và kiểm tra phục hồi.</td><td>TC-05–06; AC-05, 11</td></tr>
+ <tr><td>Lịch sử / thời gian</td><td>Chọn khoảng; gửi dữ liệu đến trễ và sai thứ tự; đối chiếu cờ và event_time.</td><td>TC-09–10, TC-13–14; AC-03, 06, 10</td></tr>
+ <tr><td>Cảnh báo / Dashboard</td><td>Kiểm tra dữ liệu vượt ngưỡng và hành trình người dùng với nguồn dữ liệu đã biết.</td><td>TC-07–08, TC-11–12; AC-01–12</td></tr>
+ <tr><td>Load và vận hành</td><td>Chạy profile hữu hạn; ghi tốc độ, số gửi/nhận, lỗi và môi trường; kiểm tra cấu hình.</td><td>TC-16, TC-18</td></tr>
+ </tbody></table>
+ <h3>Quy tắc ghi nhận</h3>
+ <ul><li>Mỗi kết quả cần có commit, môi trường, dữ liệu đầu vào, lệnh, kết quả và giới hạn.</li>
+<li>Unit / contract / integration / UI là các lớp bổ sung cho nhau; CI xanh không tự chứng minh toàn hệ thống đã được nghiệm thu.</li>
+<li>Fixture có thao tác reset schema phải chạy trên database kiểm thử riêng, không dùng dữ liệu cần giữ.</li>
+</ul>
+ <div class="notice">Chưa có ngưỡng hiệu năng được nhóm phê duyệt. Chỉ mô tả kết quả đo đã có; không kết luận hệ thống đạt SLA.</div>
+ <div class="footer"><span>Nguồn: docs/testing/test_plan.md · mvp-acceptance.md</span><span>23</span></div>
+</section>
+
+<section id="p24" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>09 · TRẠNG THÁI ĐỐI CHIẾU</span></div>
+ <div class="eyebrow">Snapshot 22/12/2026 · 18:06 UTC+7</div>
+ <h2>Đã có gì, còn gì cần hoàn thiện?</h2>
+ <table class="smalltable"><colgroup><col style="width:25%"><col style="width:50%"><col style="width:25%"></colgroup><thead><tr><th>Phần</th><th>Bằng chứng / trạng thái</th><th>Nguồn</th></tr>
+</thead><tbody>
+ <tr><td>Frontend nền</td><td>Dashboard mock và CI nền đã vào main; kết nối API / phân trang ở PR mở.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/29">#29 merged</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/40">#40 open</a></td></tr>
+ <tr><td>Backend API</td><td>Schema, migration, seed và API đọc đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/30">#30 merged</a></td></tr>
+ <tr><td>Worker MQTT</td><td>Worker và Worker CI đã vào main qua 15c60a2. Có kiểm thử biên giá trị tại 8f096bc.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/41">#41 · 8f096bc</a></td></tr>
+ <tr><td>Simulator</td><td>Simulator và Simulator CI đã vào main qua 89c23cf, gồm bản sửa thời điểm phát và giới hạn thời gian từng đợt.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/46">#46 · 67a1b43</a></td></tr>
+ <tr><td>Tích hợp / Compose</td><td>PR #47 vẫn là bản nháp tại 0911cc0. Compose đầy đủ đang hoàn thiện. PR #57 còn thiếu Worker / Simulator.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/57">#57</a></td></tr>
+ <tr><td>Bản thử riêng</td><td>Đã quan sát MQTT đến Dashboard, dữ liệu trễ / sai thứ tự, offline / phục hồi và load nhỏ trên tổ hợp riêng; không thay thế nghiệm thu bản cuối.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/58">#58 · 071e6cc</a></td></tr>
+ </tbody></table>
+ <div class="notice warn"><strong>Chưa kết luận:</strong> toàn hệ thống trên main đã hoàn tất; load đạt ngưỡng hiệu năng; bản Simulator mới đã qua kiểm thử live toàn luồng; demo không Internet đã được diễn tập thành công.</div>
+ <p class="tiny muted">Trạng thái có thể thay đổi sau thời điểm đối chiếu. GitHub là nguồn cập nhật chính; không lấy CI của một SHA làm bằng chứng cho SHA khác.</p>
+ <div class="footer"><span>Snapshot · không thay thế trang PR / Issue</span><span>24</span></div>
+</section>
+
+<section id="p25" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>10 · DEMO &amp; VẬN HÀNH</span></div>
+ <div class="eyebrow">Lộ trình trước buổi báo cáo</div>
+ <h2>Kịch bản demo đề xuất</h2>
+ <ol><li><strong>Chuẩn bị laptop:</strong> cài và build sẵn các thành phần, dữ liệu seed và công cụ cần dùng; chạy trên môi trường riêng.</li>
+<li><strong>Khởi động:</strong> database, broker, API, Worker, Dashboard; xác minh Worker thực sự subscribe trước khi phát.</li>
+<li><strong>Dữ liệu bình thường:</strong> Simulator gửi dữ liệu cho nhiều tòa nhà; xem Tổng quan và danh sách thiết bị.</li>
+<li><strong>Tra cứu và bất thường:</strong> mở lịch sử, tạo dữ liệu vượt ngưỡng demo, đối chiếu cảnh báo và nguồn API.</li>
+<li><strong>Chất lượng / offline:</strong> trình bày một ca trễ hoặc sai thứ tự; ngừng gửi rồi cho thiết bị phục hồi theo kịch bản đã kiểm tra.</li>
+<li><strong>Diễn tập mất Internet:</strong> sau khi mọi phụ thuộc đã có sẵn, ngắt Internet và chạy lại trên laptop; ghi bằng chứng thực tế.</li>
+</ol>
+ <div class="two"><div class="card"><h3>An toàn cho demo</h3>
+<p>Broker và database chỉ dùng mạng cục bộ tin cậy; không công bố thông tin bí mật. Không dùng cấu hình thử nghiệm ẩn danh cho hệ thống công khai.</p>
+</div>
+<div class="card"><h3>Hướng mở rộng</h3>
+<p>Desktop app có thể tái sử dụng UI/API về sau; khả năng vận hành khi mất mạng hoặc triển khai thực tế cần thiết kế và kiểm thử riêng.</p>
+</div>
+</div>
+ <p style="margin-top:4mm"><strong>Điều kiện chốt:</strong> các PR thành phần được review, tích hợp; các bước chạy lại có thể tái lập từ môi trường sạch; giới hạn còn lại được ghi rõ. Nếu chưa chứng minh được bước nào, không trình bày là đã đạt.</p>
+ <div class="footer"><span>Kịch bản chuẩn bị · không giả định demo offline đã thành công</span><span>25</span></div>
+</section>
+
+<section id="p26" class="page">
+ <div class="top"><span>APP-05 / REQUIREMENTS</span><span>11 · NGUỒN &amp; BẢO TRÌ</span></div>
+ <div class="eyebrow">Nguồn truy vết</div>
+ <h2>Đọc sâu và cập nhật</h2>
+ <p>Nhóm dùng repository làm nguồn chính, cập nhật tài liệu nguồn qua quy trình PR khi yêu cầu hoặc quyết định thay đổi. Bản PDF này là ảnh chụp tại thời điểm đối chiếu.</p>
+ <div class="ref"><b>[1] Tổng quan &amp; phân công:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/README.md">README.md tại main 89c23cf</a>; tài liệu phân công nhóm do Sương cung cấp.</div>
+ <div class="ref"><b>[2] Yêu cầu Dashboard, FLOW/AC:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/requirements/dashboard.md">docs/requirements/dashboard.md</a>.</div>
+ <div class="ref"><b>[3] Baseline và trạng thái duyệt:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/decisions/mvp-baseline.md">docs/decisions/mvp-baseline.md</a>; PR #54 còn draft tại thời điểm đối chiếu.</div>
+ <div class="ref"><b>[4] Kiến trúc và giao diện:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/architecture/mvp-system.md">mvp-system.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/requirements/mvp-frontend.md">mvp-frontend.md</a>; xem thêm quyết định phân trang trong PR #40.</div>
+ <div class="ref"><b>[5] Dữ liệu và API:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/contracts/mvp-mqtt.md">mvp-mqtt.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/contracts/mvp-api.md">mvp-api.md</a>.</div>
+ <div class="ref"><b>[6] Kế hoạch / fixture test:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/testing/test_plan.md">test_plan.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/testing/mvp-acceptance.md">mvp-acceptance.md</a>.</div>
+ <div class="ref"><b>[7] Bằng chứng thử nghiệm:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/071e6ccf33abd42f8234c050c7c3c1502e32b8ff/docs/testing/mqtt-dashboard-trial.md">mqtt-dashboard-trial.md tại 071e6cc</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/58">PR #58</a>. Đây là tổ hợp thử riêng.</div>
+ <h3>Kiểm tra trước khi nộp</h3>
+ <ul><li>Đối chiếu lại trạng thái PR / CI và commit main tại ngày nộp; bổ sung link bằng chứng mới nếu có.</li>
+<li>Nhóm xác nhận các phần đang là đề xuất; rà các điểm tài liệu trên main còn mâu thuẫn hoặc lỗi thời.</li>
+<li>Bổ sung tên giảng viên, lớp và thông tin nộp theo biểu mẫu thực tế nếu được yêu cầu; không tự suy đoán.</li>
+</ul>
+ <div class="notice"><strong>Nguyên tắc:</strong> tài liệu này không tự phê duyệt contract, không thay yêu cầu gốc của giảng viên và không tuyên bố các tính năng chưa có bằng chứng là đã hoàn tất.</div>
+ <div class="footer"><span>APP-05 · T06 · Bản tổng hợp để nhóm rà soát</span><span>26</span></div>
+</section>
+</body></html>
