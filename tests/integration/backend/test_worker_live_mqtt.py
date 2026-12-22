@@ -23,12 +23,15 @@ import pytest
 from sqlalchemy import text
 
 BACKEND = Path(__file__).resolve().parents[3] / "src" / "backend"
+FAULTY_WORKER = Path(__file__).with_name("faulty_worker.py")
 
 # Chỉ trong tiến trình test: chạy consumer thật, bổ sung callback SUBACK bằng API công khai của Paho.
 # Log on_connect của production chỉ chứng minh đã gọi subscribe(), chưa chứng minh broker đã chấp nhận.
 READY_TAG = "WORKER_TEST_READY"
 WORKER_BOOTSTRAP = """
 import os
+import runpy
+import sys
 import paho.mqtt.client as mqtt
 from worker import consumer
 
@@ -42,7 +45,12 @@ class ReadyClient(mqtt.Client):
             print('WORKER_TEST_READY ' + os.environ['WORKER_TEST_START_ID'], flush=True)
 
 mqtt.Client = ReadyClient
-raise SystemExit(consumer.run())
+command = sys.argv[1:]
+if command == ['-m', 'worker.consumer']:
+    raise SystemExit(consumer.run())
+# Fault injection vẫn chạy qua worker.args, sau khi cài callback readiness.
+sys.argv = command
+runpy.run_path(command[0], run_name='__main__')
 """
 
 
@@ -118,6 +126,7 @@ class Worker:
     def __init__(self, port: int, database_url: str, log_path: Path):
         self.env = {**os.environ, "DATABASE_URL": database_url, "MQTT_HOST": "127.0.0.1", "MQTT_PORT": str(port),
                     "MQTT_CLIENT_ID": f"test-{uuid.uuid4().hex[:8]}", "PYTHONPATH": str(BACKEND)}
+        self.args = ["-m", "worker.consumer"]
         self.proc: subprocess.Popen | None = None
         self.log_path = log_path
         self.log = ""
@@ -130,7 +139,7 @@ class Worker:
         self._log_offset = self.log_path.stat().st_size if self.log_path.exists() else 0
         self._out = open(self.log_path, "ab")     # nối tiếp qua các lần start/stop của cùng một test
         env = {**self.env, "WORKER_TEST_START_ID": self._start_id}
-        self.proc = subprocess.Popen([sys.executable, "-c", WORKER_BOOTSTRAP], cwd=BACKEND, env=env,
+        self.proc = subprocess.Popen([sys.executable, "-c", WORKER_BOOTSTRAP, *self.args], cwd=BACKEND, env=env,
                                      stdout=self._out, stderr=subprocess.STDOUT)
         self.wait_ready()
 
@@ -303,6 +312,73 @@ def test_live_unrepresentable_number_is_acked_and_does_not_block_other_devices(w
     assert wait_for(engine, "select count(*) from readings", 2) == 2                # bản lỗi không được ghi
     log = worker.stop()
     assert log.count("reject INVALID_VALUE") == 1, log                              # đã ACK nên không bị gửi lại
+
+
+def test_live_unexpected_error_is_acked_and_does_not_block_other_devices(worker, broker, engine):
+    # Quyết định 6 (issue #53): faulty_worker.py chạy worker thật nhưng ném RuntimeError chứa payload cho A-02.
+    worker.args = [str(FAULTY_WORKER), "A-02"]
+    worker.start()
+    bad = msg(device="A-02", value=4)
+    first = msg(device="B-01", building="BLD-B", value=3, event_time="2020-01-01T00:01:00Z")
+    publish(broker, [(topic(bad), bad, False), (topic(first), first, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    worker.stop()
+    worker.start()                                  # cùng MQTT_CLIENT_ID: bản chưa ACK sẽ được gửi lại ở đây
+    second = msg(device="B-01", building="BLD-B", value=4, event_time="2020-01-01T00:02:00Z")
+    publish(broker, [(topic(second), second, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 2) == 2
+    assert wait_for(engine, "select count(*) from readings", 2) == 2                # bản lỗi không được ghi
+    log = worker.stop()
+    assert log.count(f"unexpected RuntimeError topic={topic(bad)}") == 1, log       # đã ACK nên không bị gửi lại
+    assert bad["message_id"] not in log and "schema_version" not in log
+
+
+def test_live_ack_error_reconnects_and_redelivery_is_duplicate(worker, broker, engine):
+    # Lệnh ACK đầu tiên của A-02 ném ngoại lệ sau khi đã commit: worker phải nối lại, broker gửi lại, không ghi lần hai.
+    worker.args = [str(FAULTY_WORKER), "A-02", "ack"]
+    worker.start()
+    bad = msg(device="A-02", value=12)
+    publish(broker, [(topic(bad), bad, False)])
+    marker = f"WORKER_TEST_REDELIVERY {worker._start_id} duplicate_acknowledged"
+    ready = f"{READY_TAG} {worker._start_id}"
+    worker.wait_for_log(lambda log: marker in log.splitlines() and log.splitlines().count(ready) >= 2,
+                        "redelivery duplicate ACK and second SUBACK", timeout=20)
+    good = msg(device="B-01", building="BLD-B", value=3)
+    publish(broker, [(topic(good), good, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    assert wait_for(engine, "select count(*) from readings where device_id='A-02'", 1) == 1
+    assert wait_for(engine, "select count(*) from alerts", 1) == 1
+    log = worker.stop()
+    assert log.count("subscribe campus/") == 2, log
+    assert log.splitlines().count(marker) == 1, log
+    assert log.count(f"unexpected RuntimeError topic={topic(bad)}") == 1, log
+    assert bad["message_id"] not in log and "schema_version" not in log
+    if sys.platform != "win32":                     # thống kê chỉ in khi dừng bằng SIGTERM (xem test đầu tiên)
+        assert "'duplicate': 1" in log and "'accepted': 2" in log and "unexpected_failures=1" in log, log
+
+
+def test_live_ack_error_return_reconnects_and_redelivery_is_duplicate(worker, broker, engine):
+    # MQTT_ERR_NO_CONN must be treated like an ACK exception: disconnect, reconnect, broker redelivery, dedup.
+    worker.args = [str(FAULTY_WORKER), "A-02", "ack-return"]
+    worker.start()
+    bad = msg(device="A-02", value=12)
+    publish(broker, [(topic(bad), bad, False)])
+    marker = f"WORKER_TEST_REDELIVERY {worker._start_id} duplicate_acknowledged"
+    ready = f"{READY_TAG} {worker._start_id}"
+    worker.wait_for_log(lambda log: marker in log.splitlines() and log.splitlines().count(ready) >= 2,
+                        "redelivery duplicate ACK and second SUBACK", timeout=20)
+    good = msg(device="B-01", building="BLD-B", value=3)
+    publish(broker, [(topic(good), good, False)])
+    assert wait_for(engine, "select count(*) from readings where device_id='B-01'", 1) == 1
+    assert wait_for(engine, "select count(*) from readings where device_id='A-02'", 1) == 1
+    assert wait_for(engine, "select count(*) from alerts", 1) == 1
+    log = worker.stop()
+    assert log.count("subscribe campus/") == 2, log
+    assert log.splitlines().count(marker) == 1, log
+    assert f"ACK thất bại mã=4 topic={topic(bad)}" in log, log
+    assert bad["message_id"] not in log and "schema_version" not in log
+    if sys.platform != "win32":
+        assert "'duplicate': 1" in log and "'accepted': 2" in log and "unexpected_failures=1" in log, log
 
 
 def test_live_message_sent_while_worker_down_is_delivered_after_restart(worker, broker, engine):
