@@ -309,14 +309,17 @@ def test_helper_processing_evidence(tmp_path, missing):
 @pytest.mark.parametrize('modern', [False, True])
 def test_helper_observer(modern):
     # Synthetic SUBACK and real validation rejection. Stub only the first PUBACK write.
-    prefix = """
+    prefix = f"""
 from worker import consumer
-class ModernStats(consumer.Stats):
+class FixtureStats(consumer.Stats):
     def __init__(self):
         super().__init__()
-        self.unexpected_failures = 0
-consumer.Stats = ModernStats
-""" if modern else ''
+        if {modern!r}:
+            self.unexpected_failures = 0
+        elif hasattr(self, 'unexpected_failures'):
+            del self.unexpected_failures
+consumer.Stats = FixtureStats
+"""
     code = prefix + OBSERVER + """
 from unittest.mock import patch
 from paho.mqtt.client import CallbackAPIVersion
@@ -615,7 +618,11 @@ def test_live_simulator_offline_and_recovery(observed, broker, engine, client, c
                 sim.kill()
     drained(engine, worker, 14, name='recovery')
     recovered = devices_now()['A-02']
-    assert recovered['status'] == 'online' and recovered['last_seen'] != first['last_seen']
-    # CLI backdates five cycles. Even after recovery, event time trails receipt by ~4 minutes.
-    assert recovered['data_stale']
+    assert recovered['status'] == 'online'
+    assert datetime.fromisoformat(recovered['last_seen']) > last
+    first_event = datetime.fromisoformat(first['latest_event_time'])
+    latest_event = datetime.fromisoformat(recovered['latest_event_time'])
+    assert latest_event - first_event == timedelta(minutes=4)
+    assert timedelta(0) <= clock.value - latest_event < timedelta(seconds=180)
+    assert recovered['data_stale'] is False
     stop_and_check(worker, {'accepted': 14})
