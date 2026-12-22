@@ -1,6 +1,6 @@
 # APP-05 MQTT Simulator
 
-Finite synthetic readings using the MVP MQTT contract. The baseline is accepted in part; Sương and Ngọc have not confirmed their parts. The simulator selects enabled devices only. The Backend decision in Issue #37 is to reject readings from disabled devices with the internal code `DEVICE_DISABLED`; implementation is proposed in PR #48 and has not yet been merged into worker PR #41. Re-enabling and queued-message policy remain open for team confirmation.
+Finite synthetic readings using the MVP MQTT contract. The baseline is accepted in part; Sương and Ngọc have not confirmed their parts. The simulator selects enabled devices only. The Backend decision in Issue #37 is to reject readings from disabled devices with the internal code `DEVICE_DISABLED`; the implementation from PR #48 is included in the worker branch of PR #41, which has not yet been merged into `main`. Re-enabling and queued-message behavior remains an MVP limitation, not a finalized policy; see PR #41 and Issue #37.
 
 ## Setup
 
