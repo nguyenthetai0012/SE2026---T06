@@ -6,6 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      backend_ready:
+        description: 'Run Backend QA after the real Backend is ready'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -68,6 +74,7 @@ jobs:
 
   backend:
     name: Backend API and MQTT pipeline integration
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.backend_ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -75,7 +82,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tools/scripts/dev.py init
-      - name: Test Backend and Simulator through a real broker in a disposable database
+      - name: Test the real Backend in a disposable database
         run: python3 tools/scripts/backend_qa.py
       - name: Save test evidence
         if: always()
@@ -90,6 +97,3 @@ jobs:
           docker compose --project-name app05-ngoc-qa --env-file .env
           -f infrastructure/docker/compose.yml
           -f infrastructure/docker/compose.backend-qa.yml down
-
-# This integration branch includes unmerged PRs #35, #41 and #46.
-# Infrastructure smoke alone is not evidence of application ingestion.
