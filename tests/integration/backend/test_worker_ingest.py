@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select, text
@@ -156,6 +157,35 @@ def test_number_with_extreme_exponent_is_invalid_value_without_side_effects(db, 
     assert number.encode() in raw
     state = _device_state(db)
     r = ingest(db, A01, raw, utc("2026-10-27T00:03:00Z"))
+    assert (r.status, r.code) == ("rejected", "INVALID_VALUE")
+    assert counts(db) == (0, 0) and _device_state(db) == state
+
+
+def _raw_power_with_value(number: str) -> bytes:
+    # Ghép số dạng chữ vào JSON để không đi qua float (json.dumps không giữ được 9 chữ số thập phân ở mức 10^14).
+    raw = json.dumps(power(value=0)).replace('"value": 0', f'"value": {number}').encode()
+    assert number.encode() in raw
+    return raw
+
+
+def test_value_just_below_max_value_cap_is_accepted_and_stored_exactly(db):
+    # MAX_VALUE = 10^14 (validate.py, so sánh `value >= MAX_VALUE`): cap kỹ thuật MVP, chưa thuộc contract.
+    # Giá trị lớn nhất biểu diễn được ở scale 9 mà vẫn nhỏ hơn cap.
+    r = ingest(db, A01, _raw_power_with_value("99999999999999.999999999"), utc("2026-10-27T00:03:00Z"))
+    assert r.status == "accepted"
+    db.expire_all()
+    stored = db.scalars(select(Reading.value)).all()
+    assert stored == [Decimal("99999999999999.999999999")]
+
+
+@pytest.mark.parametrize("number", [
+    "100000000000000",          # đúng bằng cap, JSON integer (Python int)
+    "100000000000000.0",        # đúng bằng cap, JSON số thực (Decimal qua parse_float)
+    "1E14",                     # đúng bằng cap, dạng số mũ
+])
+def test_value_equal_to_max_value_cap_is_invalid_value_without_side_effects(db, number):
+    state = _device_state(db)
+    r = ingest(db, A01, _raw_power_with_value(number), utc("2026-10-27T00:03:00Z"))
     assert (r.status, r.code) == ("rejected", "INVALID_VALUE")
     assert counts(db) == (0, 0) and _device_state(db) == state
 

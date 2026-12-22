@@ -1,95 +1,53 @@
 # APP-05 Smart Campus Energy Dashboard
 
-Dự án nhóm thuộc lĩnh vực **IoT / Realtime**, nhận dữ liệu cảm biến giả lập từ nhiều tòa nhà, cảnh báo tiêu thụ năng lượng bất thường và hiển thị lịch sử theo thời gian.
+Ứng dụng theo dõi năng lượng tại nhiều tòa nhà: nhận dữ liệu cảm biến giả lập qua MQTT, lưu và truy vấn lịch sử, hiển thị dashboard, cảnh báo bất thường và trạng thái thiết bị offline.
 
-## Phạm vi đã xác nhận
+## Phạm vi dự án
 
-Theo mô tả APP-05 trong tài liệu nhóm cung cấp:
+- Danh mục thiết bị và dữ liệu cảm biến từ nhiều tòa nhà.
+- Tiếp nhận dữ liệu MQTT; xử lý dữ liệu sai, trùng, đến trễ và sai thứ tự theo contract.
+- Dashboard, lịch sử theo thời gian, cảnh báo và trạng thái offline.
+- Simulator, schema contract, kiểm thử tích hợp và kiểm thử tải.
 
-- **MQTT ingestion:** tiếp nhận dữ liệu cảm biến qua MQTT.
-- **Device registry:** quản lý danh mục thiết bị.
-- **Dashboard:** hiển thị dữ liệu năng lượng của khuôn viên.
-- **Alerts:** cảnh báo tiêu thụ năng lượng bất thường.
-- **Time-series queries:** truy vấn dữ liệu lịch sử theo thời gian.
-- **Offline device status:** theo dõi trạng thái thiết bị mất kết nối.
+## Trạng thái triển khai
 
-Các hạng mục kiểm chứng được đề tài nêu: **simulator, schema contract, load test và late/out-of-order data tests**.
+Thông tin kiểm tra ngày **03/12/2026**. GitHub Issues và PR là nguồn cập nhật tiến độ; nội dung trong PR chưa được coi là có trên `main`.
 
-## Trạng thái dự án
+| Thành phần | Trạng thái |
+| --- | --- |
+| Frontend Dashboard | Phiên bản dùng mock và CI Frontend đã vào `main` qua [PR #29](https://github.com/nguyenthetai0012/SE2026---T06/pull/29). Kết nối API và phân trang đang được review tại [PR #40](https://github.com/nguyenthetai0012/SE2026---T06/pull/40). |
+| Backend API | API đọc, database, migration và seed đã vào `main` qua [PR #30](https://github.com/nguyenthetai0012/SE2026---T06/pull/30). |
+| Worker MQTT | Đang review tại [PR #41](https://github.com/nguyenthetai0012/SE2026---T06/pull/41); thay đổi về thiết bị disabled có phụ thuộc [#49](https://github.com/nguyenthetai0012/SE2026---T06/pull/49) và [#48](https://github.com/nguyenthetai0012/SE2026---T06/pull/48). |
+| Simulator | Đang review tại [PR #46](https://github.com/nguyenthetai0012/SE2026---T06/pull/46); chưa có trên `main` tại thời điểm kiểm tra. |
+| QA và tích hợp | QA nền ở [PR #35](https://github.com/nguyenthetai0012/SE2026---T06/pull/35); [PR #47](https://github.com/nguyenthetai0012/SE2026---T06/pull/47) là nhánh thử nghiệm kết hợp các phần còn review, chưa phải phiên bản hoàn chỉnh trên `main`. |
 
-Dự án đang chuẩn bị triển khai. Chưa có ứng dụng chạy được hoặc kết quả kiểm thử chức năng/hiệu năng. Các workflow hỗ trợ AI review không thay thế CI kiểm chứng ứng dụng.
+## Kiểm thử và giới hạn
 
-README này ghi nhận phạm vi theo nguồn được cung cấp. Các thiết kế chi tiết trong tài liệu vẫn cần nhóm xem xét và phê duyệt.
+- Frontend CI trên `main` kiểm tra lint, typecheck, test và build. CI cho worker và Simulator có trên các PR tương ứng, chưa mặc định là workflow trên `main`.
+- Trên nhánh tích hợp #47, [QA run #13](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/47069474894) tại `32e6d68` đạt 133 test Backend, bao gồm Simulator → Mosquitto → worker → PostgreSQL → API qua FastAPI TestClient. Đây là bằng chứng cho tổ hợp code của run đó.
+- Chưa xác nhận toàn luồng qua HTTP server thật và Dashboard bằng dữ liệu MQTT; chế độ offline qua worker, load test và tái lập toàn hệ thống từ môi trường sạch vẫn cần hoàn thiện. Theo dõi [Issue #39](https://github.com/nguyenthetai0012/SE2026---T06/issues/39) và [Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22).
+- Workflow AI review không thay thế kiểm thử hoặc review của thành viên.
 
-## Quyết định cần chốt trước khi triển khai
+## Tài liệu và cách chạy
 
-- Backend, frontend, cơ sở dữ liệu và MQTT broker.
-- Metric, đơn vị đo, topic, payload và quy tắc validation.
-- Chính sách dữ liệu trùng, đến muộn và sai thứ tự.
-- Quy tắc phát hiện bất thường và ngưỡng cảnh báo.
-- Chính sách xác định thiết bị offline.
-- Cơ chế cập nhật dashboard, nhu cầu xác thực và môi trường triển khai.
-- Kịch bản tải và tiêu chí nghiệm thu cụ thể.
+- [Baseline MVP và trạng thái quyết định](docs/decisions/mvp-baseline.md).
+- [MQTT contract](docs/contracts/mvp-mqtt.md) và [OpenAPI](docs/contracts/mvp-openapi.json).
+- [Hướng dẫn môi trường local và QA](docs/architecture/local-development.md).
+- [Kế hoạch triển khai MVP](docs/tasks/mvp-implementation.md).
 
-MQTT, Node/Python, time-series DB và web UI được tài liệu liệt kê là công nghệ gợi ý. README không chốt framework, thư viện hoặc sản phẩm cụ thể.
+Làm theo hướng dẫn tương ứng với **nhánh đang sử dụng**. Các thành phần chưa merge có thể chưa có trong checkout `main`; không coi test trên nhánh tích hợp là bằng chứng toàn bộ hệ thống đã chạy trên `main`.
 
-Hai tài liệu có ví dụ payload và topic khác nhau; các ví dụ chưa được chọn làm contract chính thức.
+## Phân công
 
-## Phân công và kế hoạch ban đầu
-
-> Tài liệu `APP05_PhanCong_Theo_CauTruc_Repo_KetHop_CapNhat.docx` đề xuất phân công dưới đây. Nhóm cần xác nhận trước khi xem đây là phân công chính thức:
-
-| Thành viên | Vai trò đề xuất | Khu vực chính |
+| Thành viên | Vai trò | Phần phụ trách |
 | --- | --- | --- |
-| Tài — TV1 | Backend & API | `src/backend/`, API registry/history/alerts và API/contract tests |
-| Sương — TV2 | Frontend & Dashboard | `src/frontend/`, dashboard, lịch sử, alerts/offline và E2E tests |
-| An — TV3 | IoT, Simulator & Data | `src/simulator/`, MQTT/data flow, contract và dữ liệu trễ/sai thứ tự |
-| Ngọc — TV4 | Quality, Security & DevOps | CI, test strategy, load/integration quality, scripts, Docker và release checklist |
+| Tài | Backend/API | Registry, worker, API, lịch sử, cảnh báo và offline. |
+| Sương | Frontend/Dashboard | Giao diện, phân trang, trạng thái và kiểm thử Dashboard. |
+| An | Simulator/Data | Dữ liệu MQTT, kịch bản Simulator, schema và timestamp. |
+| Ngọc | QA/Security/DevOps | CI, kiểm thử tích hợp/E2E/load, hạ tầng và hướng dẫn chạy. |
 
-Tài liệu cũng đưa ra kế hoạch 8 sprint một tuần làm mốc lập kế hoạch ban đầu. Đây là lịch đề xuất để nhóm điều chỉnh, không phải cam kết tiến độ:
+## Quy trình làm việc
 
-1. **Foundation:** nền tảng repo và luồng chạy tối thiểu.
-2. **MQTT path:** simulator, MQTT, ingestion và lưu readings.
-3. **Registry & Queries:** quản lý thiết bị và truy vấn lịch sử.
-4. **Dashboard MVP:** tổng quan, danh sách thiết bị và lịch sử.
-5. **Alerts & Offline:** cảnh báo và trạng thái thiết bị.
-6. **Reliability & Security:** dữ liệu trễ/sai thứ tự, bảo mật và khôi phục.
-7. **Load & Release:** đo tải và chuẩn bị phát hành.
-8. **Hardening & Demo:** ổn định, UAT, tài liệu và demo; desktop PoC là tùy chọn.
+Mỗi đầu việc được theo dõi trong Issue, thực hiện trên nhánh riêng và gửi PR kèm kết quả kiểm thử để thành viên khác review. Chỉ trưởng nhóm hoặc người được giao mới quyết định merge theo quy trình nhóm. Đọc [AGENTS.md](AGENTS.md) trước khi giao việc cho AI; không commit secrets, dependency đã cài hoặc sản phẩm build.
 
-Các đầu việc chi tiết, tiêu chí tải, ngưỡng cảnh báo và quyết định kỹ thuật trong tài liệu cần được nhóm xác nhận qua Issue/PR trước khi triển khai.
-
-## Cách làm việc
-
-Quy trình đề xuất trong cẩm nang để nhóm duyệt:
-
-1. Tạo Issue có nguồn yêu cầu, phạm vi, câu hỏi còn thiếu và tiêu chí kiểm chứng.
-2. Chốt quyết định và contract liên quan trước khi coding.
-3. Thực hiện trên nhánh riêng; chạy kiểm tra phù hợp với thay đổi.
-4. Mở Pull Request có bằng chứng kiểm tra để thành viên khác review.
-5. Merge và triển khai theo quy tắc nhóm đã thống nhất.
-
-Trong Issue, tài liệu và PR, tách rõ **yêu cầu đã xác nhận**, **giả định** và **đề xuất cần duyệt**. Không tự đặt stack, schema, ngưỡng, deadline hoặc tiêu chí thiếu trong nguồn. Không commit secrets hoặc tuyên bố test pass khi chưa chạy.
-
-## Cài đặt và chạy
-
-Chưa có hướng dẫn chạy vì chưa có implementation và stack được duyệt. Các lệnh cài đặt, cấu hình, chạy simulator, chạy ứng dụng và kiểm thử sẽ được bổ sung sau khi kiểm chứng trong repo.
-
-## Nguồn
-
-Tài liệu do nhóm cung cấp:
-
-- `APP05_PhanCong_Theo_CauTruc_Repo_KetHop_CapNhat.docx`: bản đồ trách nhiệm theo repo và kế hoạch 8 sprint đề xuất; nội dung đã được tóm tắt ở trên và cần nhóm xác nhận.
-- `APP05_KeHoach_TrienKhai_ChiTiet.docx`: mục 2.1 về đề tài; các phần thiết kế và backlog là đề xuất.
-- `APP-05_Huong-dan-phoi-hop-ChatGPT-Codex-GitHub.docx`: bảng thông tin đề tài và cẩm nang cộng tác.
-
-Các tài liệu nguồn được cung cấp ngoài repo; README tách yêu cầu đã xác nhận khỏi phân công, lịch và thiết kế còn cần nhóm duyệt.
-
-
-## Bộ tài liệu MVP tổng hợp — đề xuất duyệt chung
-
-Bắt đầu từ [baseline MVP](docs/decisions/mvp-baseline.md), có stack, kiến trúc, MQTT, API, Frontend/mock, test oracle và thứ tự triển khai. Bộ này giải quyết cụ thể các câu hỏi mở bên trên, **đã được merge (PR #27) và được Tài, An xác nhận; Sương và Ngọc chưa xác nhận trên PR** nên phần của họ vẫn là đề xuất. Tài điều phối review/merge; sau khi chấp nhận, dùng bộ này làm cơ sở code thay các draft cũ.
-
-[Dữ liệu nghiệm thu JSON](docs/testing/fixtures/mvp-normal.json) có 12 readings và kết quả kỳ vọng; đã kiểm tra phép tính fixture, chưa chạy qua Backend. [Hướng dẫn tích hợp](docs/tasks/mvp-implementation.md) ghi rõ các lệnh mục tiêu chưa được kiểm chứng trên ứng dụng.
-
-[Backend API (bước 1B)](src/backend/README.md): schema, migration, seed, API đọc và OpenAPI sinh từ code ([mvp-openapi.json](docs/contracts/mvp-openapi.json)); test contract chạy trên PostgreSQL thật, chưa chạy trên CI.
+Các tài liệu nguồn về đề tài, phân công và kế hoạch được nhóm cung cấp ngoài repository. Nội dung còn đánh dấu đề xuất hoặc chờ xác nhận trong contract/ADR không tự động trở thành quyết định đã duyệt.
