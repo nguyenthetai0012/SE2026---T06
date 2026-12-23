@@ -1,3 +1,4 @@
+
 name: app05-ngoc-qa
 
 services:
@@ -8,8 +9,6 @@ services:
       POSTGRES_USER: app05_qa
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       TZ: UTC
-      MQTT_HOST: mqtt
-      MQTT_PORT: "1883"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -53,6 +52,23 @@ services:
       timeout: 4s
       retries: 20
       start_period: 30s
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    command: ["python", "-m", "worker.consumer"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://app05_qa:${POSTGRES_PASSWORD}@db:5432/app05_qa
+      TZ: UTC
+      MQTT_HOST: mqtt
+      MQTT_PORT: "1883"
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+    restart: unless-stopped
 
   frontend:
     build:
