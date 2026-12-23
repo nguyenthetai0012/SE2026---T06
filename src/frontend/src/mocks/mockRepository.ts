@@ -1,5 +1,5 @@
 import { mapAlertPage, mapDevicePage, mapReadingPage, mapSummaryPage } from '../api/mapper'
-import type { Alert, AlertsQuery, BuildingSummary, DevicesQuery, Device, Page, Reading, ReadingsQuery, TimeRange, MockScenario } from '../api/models'
+import type { Alert, AlertsQuery, BuildingSummary, DevicesQuery, Device, Page, Reading, ReadingsQuery, TimeRange, MockScenario, SummaryQuery } from '../api/models'
 import { RepositoryError, type DashboardRepository } from '../api/repository'
 import type { DashboardFixture } from './fixtures'
 
@@ -21,9 +21,12 @@ export class MockDashboardRepository implements DashboardRepository {
     return { start: this.fixture.readings.meta.start ?? '', end: this.fixture.readings.meta.end ?? '' }
   }
 
-  async getSummary(): Promise<Page<BuildingSummary>> {
+  async getSummary(query: SummaryQuery): Promise<Page<BuildingSummary>> {
     await this.beforeRequest('summary')
-    if (this.scenario === 'empty') return mapSummaryPage({ ...this.fixture.summary, data: [] })
+    const range = this.getDefaultSummaryRange()
+    if (this.scenario === 'empty' || query.range.start !== range.start || query.range.end !== range.end) {
+      return mapSummaryPage({ ...this.fixture.summary, data: [] })
+    }
     if (this.scenario === 'zero') {
       return mapSummaryPage({ ...this.fixture.summary, data: this.fixture.summary.data.map((item) => ({ ...item, energy_kwh: 0, coverage: 'complete', coverage_ratio: 1 })) })
     }
@@ -38,7 +41,7 @@ export class MockDashboardRepository implements DashboardRepository {
     const data = this.scenario === 'empty'
       ? []
       : this.fixture.devices.data.filter((device) => !query.buildingId || device.building_id === query.buildingId)
-    return mapDevicePage({ ...this.fixture.devices, data })
+    return mapDevicePage({ ...this.fixture.devices, ...paginate(data, this.fixture.devices.meta, query) })
   }
 
   async getReadings(query: ReadingsQuery): Promise<Page<Reading>> {
@@ -52,19 +55,23 @@ export class MockDashboardRepository implements DashboardRepository {
           Date.parse(reading.event_time) >= start && Date.parse(reading.event_time) < end)
     return mapReadingPage({
       ...this.fixture.readings,
-      data,
-      meta: { ...this.fixture.readings.meta, device_id: query.deviceId, metric: query.metric, start: query.range.start, end: query.range.end },
+      ...paginate(data, { ...this.fixture.readings.meta, device_id: query.deviceId, metric: query.metric, start: query.range.start, end: query.range.end }, query),
     })
   }
 
   async getAlerts(query: AlertsQuery): Promise<Page<Alert>> {
     await this.beforeRequest('alerts')
+    const buildingExists = this.fixture.summary.data.some((building) => building.building_id === query.buildingId)
+    const device = this.fixture.devices.data.find((item) => item.device_id === query.deviceId)
+    if (query.buildingId && query.deviceId && buildingExists && device && device.building_id !== query.buildingId) {
+      throw new RepositoryError('Thiết bị không thuộc tòa nhà đã chọn.', 'FILTER_MISMATCH', 'mock-filter-mismatch', 422)
+    }
     const data = this.scenario === 'empty'
       ? []
       : this.fixture.alerts.data.filter((alert) =>
           (!query.buildingId || alert.building_id === query.buildingId) &&
           (!query.deviceId || alert.device_id === query.deviceId))
-    return mapAlertPage({ ...this.fixture.alerts, data })
+    return mapAlertPage({ ...this.fixture.alerts, ...paginate(data, this.fixture.alerts.meta, query) })
   }
 
   private async beforeRequest(key: string): Promise<void> {
@@ -84,4 +91,11 @@ export class MockDashboardRepository implements DashboardRepository {
 
 function pause(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+function paginate<T, M extends { next_cursor?: string | null }>(data: T[], meta: M, query: { cursor?: string | null; limit?: number }) {
+  const offset = query.cursor ? Number(query.cursor) : 0
+  const limit = query.limit ?? 100
+  const end = offset + limit
+  return { data: data.slice(offset, end), meta: { ...meta, next_cursor: end < data.length ? String(end) : null } }
 }

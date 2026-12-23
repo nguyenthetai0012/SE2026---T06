@@ -15,6 +15,7 @@ Một consumer MVP; registry/cấu hình được seed trước khi simulator ch
 3. Trong một transaction: kiểm tra idempotency và interval, lưu reading, cập nhật last_seen/latest_event_time, tạo alert nếu đủ điều kiện.
 4. Chỉ acknowledge thành công sau commit. DB lỗi: không ACK, reconnect/retry; bản tin đã commit mà ACK thất lạc được dedup.
 5. Invalid được loại và ACK để không lặp vô hạn; ghi mã lỗi và counter, không log nguyên payload/secrets.
+   Ngoại lệ ngoài dự kiến khi xử lý một bản tin (không phải lỗi DB, không phải invalid; issue #53, phương án A đã được nhóm thống nhất cho MVP): rollback, log ERROR chỉ gồm loại ngoại lệ và topic, tăng counter `unexpected_failures`, rồi ACK. Đây là ngoại lệ so với quy tắc "chỉ ACK sau commit" ở bước 4: bản tin đó có thể bị mất, đổi lại một bản tin lỗi không chặn các thiết bị khác. Counter được báo riêng, không cộng vào số message accepted/duplicate/rejected; hiện chưa có endpoint nên tổng số chỉ có trong log khi worker dừng bình thường. Nếu ACK ném ngoại lệ hoặc trả mã khác `MQTT_ERR_SUCCESS` (kể cả `MQTT_ERR_NO_CONN`), log an toàn, tăng `unexpected_failures`, rồi ngắt/nối lại như lỗi DB. Bản đã commit được broker giao lại và dedup; bản chưa commit được xử lý lại. Phương án này là giới hạn MVP cần xem xét lại khi triển khai thực tế.
 6. API đọc DB, trả status/freshness theo server time, truy vấn thời gian/aggregate.
 7. UI gọi HTTP, hiển thị loading/data/empty/error, polling và retry.
 
