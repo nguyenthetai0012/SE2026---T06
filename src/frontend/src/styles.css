@@ -371,7 +371,10 @@ body, button, input, select { font-family: "Times New Roman", Times, serif; }
 .text-link, .button, .filter-label select, .range-form input, .theme-toggle { font-size: 16px; }
 .device-meta strong { color: #344b62; }
 table { font-size: 16px; }
-th { font-size: 14px; }
+th { color: #253b55; font-size: 14px; }
+td { color: #20354e; }
+caption, .history-summary, .chart-axis, .chart-max, .chart-min, .synthetic-note { color: #40546b; }
+.flag-order { color: #294c7b; }
 .flag { font-size: 14px; }
 .alert-card { padding: 24px; }
 .alert-card h2 { font-size: 19px; line-height: 1.4; margin: 10px 0 16px; }
@@ -403,6 +406,11 @@ html[data-theme="dark"] .alert-measurement { background: #59440e; border-color: 
 html[data-theme="dark"] .alert-details span, html[data-theme="dark"] .alert-card .alert-metric { color: #c4d3e5; }
 html[data-theme="dark"] .alert-details strong { color: #f1f6ff; }
 html[data-theme="dark"] .button-primary { background: #2865ac; }
+html[data-theme="dark"] th { color: #f0f5ff; }
+html[data-theme="dark"] td, html[data-theme="dark"] caption,
+html[data-theme="dark"] .history-summary, html[data-theme="dark"] .chart-axis,
+html[data-theme="dark"] .chart-max, html[data-theme="dark"] .chart-min,
+html[data-theme="dark"] .synthetic-note { color: #e0eafa; }
 
 @media (max-width: 880px) {
   .sidebar { flex-basis: 194px; }
