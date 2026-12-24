@@ -44,10 +44,10 @@ export function QueryPanel<T>({ state, retry, refresh = retry, isEmpty, emptyTex
   )
 }
 
-export function PageTitle({ id, eyebrow, title, description, action }: { id?: string; eyebrow: string; title: string; description: string; action?: ReactNode }) {
+export function PageTitle({ id, eyebrow, title, description, action }: { id?: string; eyebrow: string; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="page-title-row">
-      <div><p className="eyebrow">{eyebrow}</p><h1 id={id}>{title}</h1><p className="page-description">{description}</p></div>
+      <div><p className="eyebrow">{eyebrow}</p><h1 id={id}>{title}</h1>{description && <p className="page-description">{description}</p>}</div>
       {action}
     </div>
   )
