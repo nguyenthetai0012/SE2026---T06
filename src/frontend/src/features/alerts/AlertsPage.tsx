@@ -40,7 +40,7 @@ export function AlertsPage({ repository }: { repository: DashboardRepository }) 
 
   return (
     <section aria-labelledby="alerts-title">
-      <PageTitle id="alerts-title" eyebrow="CẢNH BÁO" title="Bất thường được ghi nhận" description="Dashboard chỉ hiển thị cảnh báo do nguồn dữ liệu cung cấp; không tự áp ngưỡng hay tạo cảnh báo." />
+      <PageTitle id="alerts-title" eyebrow="CẢNH BÁO" title="Bất thường được ghi nhận" />
       <div className="toolbar"><label className="filter-label">Tòa nhà <select aria-label="Lọc cảnh báo theo tòa nhà" value={buildingId} onChange={(event) => { setBuildingId(event.target.value); setDeviceId('') }}><option value="">Tất cả tòa nhà</option><option value="BLD-A">Tòa nhà A</option><option value="BLD-B">Tòa nhà B</option></select></label><label className="filter-label">Thiết bị <select aria-label="Lọc cảnh báo theo thiết bị" value={deviceId} disabled={devices.loading || devices.refreshing || !!devices.error} onChange={(event) => setDeviceId(event.target.value)}><option value="">Tất cả thiết bị</option>{devices.data?.map((device) => <option key={device.deviceId} value={device.deviceId}>{device.deviceId}</option>)}</select></label></div>
       {(devices.loading || devices.refreshing) && <p role="status">Đang tải danh sách thiết bị…</p>}
       {devices.error && <p role="alert">Không thể tải danh sách thiết bị. <button type="button" onClick={devices.retry}>Thử tải lại thiết bị</button></p>}
@@ -49,7 +49,23 @@ export function AlertsPage({ repository }: { repository: DashboardRepository }) 
           <div className="alert-list">
             {page.items.map((alert) => (
               <article className="alert-card" key={alert.alertId} data-testid={`alert-${alert.alertId}`}>
-                <div className="alert-symbol" aria-hidden="true">!</div><div className="alert-content"><div className="alert-meta"><span className="alert-label">CẢNH BÁO NGUỒN</span><span>{alert.alertId}</span></div><h2>{alert.description}</h2><p>{alert.metric} · {formatNumber(alert.value)} {alert.unit} · Giá trị/tham chiếu do Backend cung cấp: {formatNumber(alert.threshold)} {alert.unit}</p><div className="alert-footer"><span>{alert.buildingId} · {alert.deviceId}</span><span>Đo {formatDateTime(alert.eventTime)} · Phát hiện {formatDateTime(alert.detectedAt)}</span><AppLink className="text-link" to={`/devices/${encodeURIComponent(alert.deviceId)}/history`}>Xem lịch sử liên quan →</AppLink></div></div>
+                <div className="alert-symbol" aria-hidden="true">!</div>
+                <div className="alert-content">
+                  <div className="alert-meta"><span className="alert-label">CẢNH BÁO NGUỒN</span><span>Mã: {alert.alertId}</span></div>
+                  <h2>{alert.description}</h2>
+                  <div className="alert-measurements">
+                    <div className="alert-measurement"><span>Giá trị ghi nhận</span><strong>{formatNumber(alert.value)} {alert.unit}</strong></div>
+                    <div className="alert-measurement"><span>Ngưỡng tham chiếu</span><strong>{formatNumber(alert.threshold)} {alert.unit}</strong></div>
+                  </div>
+                  <p className="alert-metric">Thông số: {alert.metric}</p>
+                  <div className="alert-details">
+                    <div><span>Tòa nhà</span><strong>{alert.buildingId}</strong></div>
+                    <div><span>Thiết bị</span><strong>{alert.deviceId}</strong></div>
+                    <div><span>Thời điểm đo</span><strong>{formatDateTime(alert.eventTime)}</strong></div>
+                    <div><span>Thời điểm phát hiện</span><strong>{formatDateTime(alert.detectedAt)}</strong></div>
+                  </div>
+                  <div className="alert-footer"><AppLink className="text-link" to={`/devices/${encodeURIComponent(alert.deviceId)}/history`}>Xem lịch sử liên quan →</AppLink></div>
+                </div>
               </article>
             ))}
           </div>
