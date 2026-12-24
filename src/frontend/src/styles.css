@@ -370,6 +370,11 @@ body, button, input, select { font-family: "Times New Roman", Times, serif; }
 .inline-error, .refresh-note, .app-footer { font-size: 15px; }
 .text-link, .button, .filter-label select, .range-form input, .theme-toggle { font-size: 16px; }
 .device-meta strong { color: #344b62; }
+.timezone-hint, .alert-meta { color: #40546b; }
+.status-pill.status-unknown, .status-pill.status-disabled { color: #3e514a; }
+.empty-mark { color: #465c53; }
+.alert-symbol { color: #8b451f; }
+.toolbar button:disabled { color: #596a7c; opacity: 1; }
 table { font-size: 16px; }
 th { color: #253b55; font-size: 14px; }
 td { color: #20354e; }
@@ -406,6 +411,7 @@ html[data-theme="dark"] .alert-measurement { background: #59440e; border-color: 
 html[data-theme="dark"] .alert-details span, html[data-theme="dark"] .alert-card .alert-metric { color: #c4d3e5; }
 html[data-theme="dark"] .alert-details strong { color: #f1f6ff; }
 html[data-theme="dark"] .button-primary { background: #2865ac; }
+html[data-theme="dark"] .toolbar button:disabled { color: #c4d3e5; background: #263952; border-color: #526a85; }
 html[data-theme="dark"] th { color: #f0f5ff; }
 html[data-theme="dark"] td, html[data-theme="dark"] caption,
 html[data-theme="dark"] .history-summary, html[data-theme="dark"] .chart-axis,
