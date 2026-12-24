@@ -172,7 +172,7 @@ td { color: #50615a; }
 .alert-symbol { align-items: center; background: #fff1e9; border-radius: 12px; color: #bc6a38; display: flex; flex: 0 0 39px; font: 800 20px ui-sans-serif, system-ui, sans-serif; height: 39px; justify-content: center; }
 .alert-content { flex: 1; min-width: 0; }
 .alert-meta { color: #84918b; display: flex; font-size: 9px; gap: 12px; }
-.alert-label { color: #a85d32; font-weight: 800; letter-spacing: .12em; }
+.alert-label { color: #b42318; font-weight: 800; letter-spacing: .12em; }
 .alert-card h2 { font-size: 15px; margin: 9px 0 6px; }
 .alert-card p { color: #687871; font-size: 11px; margin-bottom: 15px; }
 .alert-footer { align-items: center; border-top: 1px solid #eff2ef; color: #78857e; display: flex; flex-wrap: wrap; font-size: 9px; gap: 13px; justify-content: space-between; padding-top: 12px; }
@@ -321,7 +321,7 @@ html[data-theme="dark"] .coverage-track { background: #38505a; }
 html[data-theme="dark"] .chart-gridline { stroke: #46616b; }
 html[data-theme="dark"] .unit-tag { background: #254740; color: #c8eee4; }
 html[data-theme="dark"] .alert-symbol { background: #4a3529; color: #ffd2a8; }
-html[data-theme="dark"] .alert-label { color: #ffd2a8; }
+html[data-theme="dark"] .alert-label { color: #ff9b94; }
 html[data-theme="dark"] .flag-late { background: #503d26; color: #ffe0a6; }
 html[data-theme="dark"] .flag-order { background: #2b405c; color: #c9dcff; }
 html[data-theme="dark"] .inline-error { color: #ffd0c8; border-color: #815358; }
