@@ -19,6 +19,22 @@
   --red-pale: #fff0ee;
 }
 
+/* A quiet, high-contrast palette for the monitoring workspace. */
+:root {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #172c35;
+  background: #f4f7f8;
+  --ink: #172c35;
+  --muted: #546972;
+  --green: #176458;
+  --green-dark: #163a3e;
+  --green-pale: #e6f2ee;
+  --line: #dbe4e5;
+  --amber: #82510b;
+  --amber-pale: #fbf2df;
+  --red: #a13d39;
+}
+
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, input, select { font: inherit; }
@@ -175,6 +191,68 @@ td { color: #50615a; }
 .inline-error { align-items: center; background: var(--red-pale); border: 1px solid #f1d9d6; border-radius: 9px; color: #8f4540; display: flex; flex-wrap: wrap; font-size: 10px; gap: 12px; justify-content: space-between; margin-bottom: 12px; padding: 11px 13px; }
 .refresh-note { color: var(--muted); font-size: 10px; margin-bottom: 8px; }
 
+/* Shared type scale and surfaces keep the four screens consistent. */
+body { line-height: 1.5; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #37998b; outline-offset: 3px; }
+.sidebar { background: #183d40; flex-basis: 232px; padding: 26px 16px 20px; }
+.brand-lockup { margin-bottom: 48px; }
+.brand-symbol { background: #d2e9df; border-radius: 9px; color: #164e43; font-size: 18px; }
+.brand-lockup strong { font-family: inherit; font-size: 17px; letter-spacing: -.02em; }
+.brand-lockup small { color: #c1d7d0; font-size: 10px; letter-spacing: .08em; }
+.nav-label, .eyebrow { font-size: 11px; letter-spacing: .08em; }
+.nav-label { color: #c2d6d0; }
+.nav-link { border-radius: 7px; color: #e1eeea; font-size: 14px; min-height: 46px; }
+.nav-link:hover { background: #2a5656; }
+.nav-link.active { background: #e3f1eb; color: #164d42; }
+.sidebar-bottom { border-color: #547271; }
+.sidebar-bottom strong { font-size: 12px; }
+.sidebar-bottom small { color: #c3d7d1; font-size: 11px; }
+.connection-dot { box-shadow: none; }
+.topbar { background: #fff; min-height: 66px; }
+.breadcrumb { font-size: 13px; }
+.timezone-chip, .scenario-picker { background: #f4f7f6; font-size: 12px; }
+.main-content { max-width: 1440px; padding-top: 38px; }
+.page-title-row { margin-bottom: 26px; }
+h1, h2 { font-family: inherit; letter-spacing: -.025em; }
+h1 { font-size: clamp(25px, 2.4vw, 31px); font-weight: 650; }
+h2 { font-size: 18px; }
+.page-description { color: #536a70; font-size: 14px; }
+.summary-range-note { background: #edf5f2; border-color: #d4e7de; border-radius: 9px; padding: 15px 17px; }
+.summary-range-note strong { font-size: 13px; }
+.summary-range-note div span { color: #526a65; font-size: 12px; }
+.section-icon { border-radius: 7px; }
+.summary-grid, .device-grid { gap: 16px; }
+.summary-card, .device-card, .chart-card, .alert-card { border-radius: 10px; box-shadow: 0 1px 3px rgba(23, 44, 53, .04); }
+.summary-card { padding: 22px 24px 19px; }
+.building-mark { border-radius: 7px; }
+.muted-label { font-size: 12px; }
+.freshness, .status-pill { font-size: 11px; font-weight: 600; }
+.energy-value strong { font-family: inherit; font-size: 32px; font-weight: 700; letter-spacing: -.04em; }
+.energy-value span { font-size: 14px; }
+.coverage-row, .coverage-copy, .card-footer, .device-card-footer, .synthetic-note { font-size: 12px; }
+.coverage-copy { line-height: 1.5; }
+.text-link { font-size: 12px; }
+.toolbar, .table-wrap, .state-card { border-radius: 9px; }
+.filter-label, .range-form label { font-size: 12px; }
+.filter-label select, .range-form input { font-size: 13px; min-height: 40px; }
+.timezone-hint { font-size: 12px; }
+.button { font-size: 13px; min-height: 40px; }
+.button-small { min-height: 34px; }
+.device-heading h2 { font-size: 16px; }
+.device-heading p, .device-meta, .device-meta strong { font-size: 12px; }
+.history-summary, caption, .chart-axis, .chart-max, .chart-min { font-size: 12px; }
+.chart-heading h2 { font-size: 16px; }
+table { font-size: 13px; }
+th { font-size: 11px; }
+.flag { font-size: 11px; }
+.alert-meta, .alert-footer { font-size: 12px; }
+.alert-label { letter-spacing: .06em; }
+.alert-card h2 { font-size: 16px; overflow-wrap: anywhere; }
+.alert-card p, .state-card p, .inline-error, .refresh-note { font-size: 13px; }
+.state-card strong { font-size: 14px; }
+.state-error small { font-size: 11px; }
+.app-footer { color: #596e70; font-size: 11px; }
+
 @media (max-width: 880px) {
   .sidebar { flex-basis: 194px; }
   .topbar { padding: 0 24px; }
@@ -186,7 +264,7 @@ td { color: #50615a; }
   .brand-lockup { margin: 0 4px 10px; }
   .nav-label, .sidebar-bottom { display: none; }
   .main-nav { display: flex; gap: 3px; overflow-x: auto; }
-  .nav-link { flex: 1; font-size: 10px; gap: 6px; justify-content: center; min-height: 39px; padding: 0 8px; white-space: nowrap; }
+  .nav-link { flex: 1; font-size: 12px; gap: 6px; justify-content: center; min-height: 42px; padding: 0 8px; white-space: nowrap; }
   .nav-icon { font-size: 14px; width: auto; }
   .topbar { min-height: 55px; padding: 0 16px; }
   .breadcrumb { font-size: 10px; gap: 7px; }
