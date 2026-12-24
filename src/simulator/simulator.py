@@ -17,6 +17,14 @@ MODES = ("normal", "duplicate", "invalid", "late", "out-of-order", "offline", "l
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 
 
+def configure_mqtt_security(client, environ):
+    """Set optional authentication and CA verification before connecting."""
+    if environ.get("MQTT_USERNAME"):
+        client.username_pw_set(environ["MQTT_USERNAME"], environ.get("MQTT_PASSWORD"))
+    if environ.get("MQTT_CA_CERT"):
+        client.tls_set(ca_certs=environ["MQTT_CA_CERT"])
+
+
 def read_registry(path, *, include_all_ids=False):
     registry = json.loads(Path(path).read_text(encoding="utf-8"))
     buildings = {b["building_id"] for b in registry["buildings"]}
@@ -141,8 +149,7 @@ def main(argv=None):
         if not args.dry_run:
             import paho.mqtt.client as mqtt
             client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, protocol=mqtt.MQTTv311)
-            if os.getenv("MQTT_USERNAME"):
-                client.username_pw_set(os.environ["MQTT_USERNAME"], os.getenv("MQTT_PASSWORD"))
+            configure_mqtt_security(client, os.environ)
             client.connect(args.host, args.port, keepalive=60)
             client.loop_start()
         if realtime:
