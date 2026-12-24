@@ -19,7 +19,15 @@ const scenarioLabels: Record<string, string> = {
 
 export function App({ repository: suppliedRepository }: { repository?: DashboardRepository }) {
   const [repository, setRepository] = useState<DashboardRepository | null>(suppliedRepository ?? null)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try { return window.localStorage.getItem('app05-theme') === 'dark' ? 'dark' : 'light' } catch { return 'light' }
+  })
   const route = useRoute()
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { window.localStorage.setItem('app05-theme', theme) } catch { /* Storage may be disabled. */ }
+  }, [theme])
 
   useEffect(() => {
     if (suppliedRepository) {
@@ -45,13 +53,13 @@ export function App({ repository: suppliedRepository }: { repository?: Dashboard
           <AppLink to="/" className={active === 'overview' ? 'nav-link active' : 'nav-link'} aria-current={active === 'overview' ? 'page' : undefined}><span className="nav-icon">◫</span>Tổng quan</AppLink>
           <AppLink to="/devices" className={active === 'devices' ? 'nav-link active' : 'nav-link'} aria-current={active === 'devices' ? 'page' : undefined}><span className="nav-icon">▦</span>Thiết bị</AppLink>
           <AppLink to="/devices/A-01/history" className={active === 'history' ? 'nav-link active' : 'nav-link'} aria-current={active === 'history' ? 'page' : undefined}><span className="nav-icon">⌁</span>Lịch sử</AppLink>
-          <AppLink to="/alerts" className={active === 'alerts' ? 'nav-link active' : 'nav-link'} aria-current={active === 'alerts' ? 'page' : undefined}><span className="nav-icon">◇</span>Cảnh báo</AppLink>
+          <AppLink to="/alerts" className={active === 'alerts' ? 'nav-link active' : 'nav-link'} aria-current={active === 'alerts' ? 'page' : undefined}><svg className="nav-icon bell-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 20h4" /></svg>Cảnh báo</AppLink>
         </nav>
         <div className="sidebar-bottom"><span className="connection-dot" /><div><strong>{mode === 'mock' ? 'Chế độ minh họa' : 'Nguồn dữ liệu'}</strong><small>{mode === 'mock' ? 'Dữ liệu mô phỏng' : 'Đọc từ API'}</small></div></div>
       </aside>
 
       <div className="main-column">
-        <header className="topbar"><div className="breadcrumb"><span>APP-05</span><span aria-hidden="true">/</span><strong>Smart Campus Energy</strong></div><div className="topbar-actions"><span className="timezone-chip">◷ &nbsp; Asia/Ho_Chi_Minh</span>{mode === 'mock' && import.meta.env.DEV && <MockScenarioPicker />}</div></header>
+        <header className="topbar"><div className="breadcrumb"><span>APP-05</span><span aria-hidden="true">/</span><strong>Smart Campus Energy</strong></div><div className="topbar-actions"><button className="theme-toggle" type="button" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={theme === 'dark'} onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}>{theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button><span className="timezone-chip">◷ &nbsp; Asia/Ho_Chi_Minh</span>{mode === 'mock' && import.meta.env.DEV && <MockScenarioPicker />}</div></header>
         <main className="main-content">
           {route.page === 'overview' && <OverviewPage repository={repository} />}
           {route.page === 'devices' && <DevicesPage key={route.buildingId ?? 'all'} repository={repository} initialBuildingId={route.buildingId} />}
