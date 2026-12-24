@@ -2,21 +2,28 @@
 
 ## 1. Scope and current status
 
-This guide describes the local QA infrastructure and the current verification evidence available in this repository.
+This guide describes the local development and QA infrastructure for the integrated application stack.
 
-The main Docker Compose configuration provides:
+The main Docker Compose configuration provides the following services:
 
-- PostgreSQL 16 for local QA.
-- Eclipse Mosquitto 2 for local MQTT testing.
-- An optional Backend QA overlay with a disposable PostgreSQL database and Backend QA runner.
+- `db`: PostgreSQL 16.
+- `mqtt`: Eclipse Mosquitto 2.
+- `migrate`: runs database migrations.
+- `seed`: initializes building and device registry data.
+- `backend`: FastAPI application.
+- `worker`: MQTT ingestion worker.
+- `simulator`: publishes simulated device readings.
+- `frontend`: frontend application served through Nginx.
 
-The main Compose configuration does not start the complete application stack. The API, ingestion worker, migration, seed, frontend, and simulator are not configured as services in the main Compose file.
+The `seed` and `simulator` services use the `tools` Compose profile and are run explicitly. The `migrate` service runs automatically before the Backend and Worker start.
 
-However, individual application components and an integration pipeline have been tested outside the main Compose stack. Section 12 records the exact revisions, test environments, results, and remaining limitations.
+The frontend is exposed at `http://localhost:8080`. Nginx serves the frontend and proxies API requests to the Backend.
 
-Implementation step 1D remains partial. A reproducible clean-checkout application stack and browser-based Dashboard verification are still outstanding and tracked in Issues #22 and #39.
+A successful `dev.py up` starts the long-running application services but does not seed the database or run the Simulator. For a usable local demo, follow the sequence:
 
-The proposed service names are documented in `docs/tasks/mvp-implementation.md`. Future implementation must remain aligned with that document.
+`init → config → up → seed → simulator`
+
+Section 12 retains historical integration and bounded-load evidence. Those results apply only to their recorded revisions and environments; they must not be interpreted as evidence for the current Compose revision.
 
 ## 2. Prerequisites
 
@@ -26,85 +33,117 @@ Install and make available:
 - Python 3.
 - Git.
 
-Run commands from the repository root.
+Run commands from the repository root using PowerShell or a compatible terminal.
 
-Use `tools/scripts/dev.py` for the commands below: it explicitly passes the root `.env` to Compose. If invoking Compose directly, specify the env file:
+Use `tools/scripts/dev.py` for the commands below. It explicitly passes the root `.env` file to Compose.
 
-```sh
+If invoking Compose directly, specify the environment file:
+
+```powershell
 docker compose --env-file .env -f infrastructure/docker/compose.yml config --quiet
 ```
 
-The example `.env.example` lists application settings as commented examples; they do not start or configure services absent from this Compose file.
+Do not commit `.env` or share its secret values.
 
-## 3. Initialize local QA configuration
+## 3. Initialize local configuration
 
 Create the local environment file:
 
 ```powershell
-python3 tools/scripts/dev.py init
+python tools/scripts/dev.py init
 ```
 
 This creates `.env` with a randomly generated PostgreSQL password and the default MQTT port if the file does not already exist.
 
-The script preserves an existing `.env` file. Do not commit `.env` or share its secret values.
+The script preserves an existing `.env` file. It does not overwrite existing configuration.
 
-## 4. Validate and start infrastructure
+## 4. Validate and start the application stack
 
 Validate the Compose configuration:
 
 ```powershell
-python3 tools/scripts/dev.py config
+python tools/scripts/dev.py config
 ```
 
-Start PostgreSQL and Mosquitto:
+Start the long-running services:
 
 ```powershell
-python3 tools/scripts/dev.py up
+python tools/scripts/dev.py up
 ```
+
+The `up` command builds and starts:
+
+- PostgreSQL (`db`)
+- Mosquitto (`mqtt`)
+- Backend (`backend`)
+- Worker (`worker`)
+- Frontend (`frontend`)
+
+The migration service runs automatically as a dependency before Backend and Worker startup.
 
 Check service status:
 
 ```powershell
-python3 tools/scripts/dev.py status
+python tools/scripts/dev.py status
 ```
 
-The current Compose services are:
-
-| Service | Purpose |
-|---|---|
-| `db` | PostgreSQL QA database |
-| `mqtt` | Local Mosquitto MQTT broker |
+The `seed` and `simulator` services are not started by `up`; run them explicitly as described in Section 5.
 
 PostgreSQL is not published to a host port by default. Containers communicate with it through `db:5432`.
 
 The MQTT broker is published to `127.0.0.1` using `MQTT_PORT`, which defaults to `1883`.
 
-## 5. Run infrastructure smoke checks
+The frontend is available at:
 
-Run:
+`http://localhost:8080`
+
+The Backend listens on port `8000` inside its container. API requests are accessed through the frontend's Nginx proxy at `http://localhost:8080/api/v1/`.
+
+## 5. Seed data and run the Simulator
+
+After the application stack is healthy, initialize the building and device registry:
 
 ```powershell
-python3 tools/scripts/dev.py smoke
+python tools/scripts/dev.py seed
 ```
 
-The smoke check verifies:
+**Important:** the seed operation may update building/device names and enabled flags. Review the effect before running it against a database containing local data.
 
-- PostgreSQL responds to `SELECT 1`.
-- Mosquitto supports a local MQTT publish/subscribe round trip.
+Run one normal Simulator cycle:
 
-A successful result only demonstrates infrastructure connectivity. It does not prove that the Backend, ingestion worker, simulator, API, or frontend works.
+```powershell
+python tools/scripts/dev.py simulator --mode normal --cycles 1
+```
 
-## 6. Stop local infrastructure
+The Simulator publishes readings to MQTT. The Worker consumes messages and persists accepted readings in PostgreSQL.
+
+The following endpoints can be used to inspect the application through the frontend proxy:
+
+- Readiness: `http://localhost:8080/api/v1/health/ready`
+- Device registry: `http://localhost:8080/api/v1/devices`
+- Alerts: `http://localhost:8080/api/v1/alerts`
+
+To query readings, use a device ID returned by the device endpoint and provide valid `start` and `end` timestamps, with `start` earlier than `end`:
+
+`http://localhost:8080/api/v1/devices/{device_id}/readings?metric={metric}&start={start_timestamp}&end={end_timestamp}`
+
+Replace the placeholders with actual values; do not assume a device ID exists before checking the registry.
+
+The readiness endpoint verifies Backend readiness, including database connectivity. It does not independently prove that the Worker is healthy or that the full ingestion pipeline is functioning.
+
+## 6. Stop the local application stack
 
 Run:
 
 ```powershell
-python3 tools/scripts/dev.py down
+python tools/scripts/dev.py down
 ```
 
 This stops the Compose services while retaining their named volumes.
 
-Do not use `docker compose down -v` unless intentionally deleting persistent local data.
+A clean Git checkout does not necessarily mean an empty database: existing named volumes may retain data from previous runs.
+
+Do not use `docker compose down -v` unless intentionally deleting persistent local data. Do not remove existing volumes as part of routine verification.
 
 ## 7. Optional Backend QA workflow
 
@@ -148,46 +187,67 @@ Do not expose this broker to an untrusted network or public deployment. Authenti
 
 ## 9. Current limitations and future integration
 
-The proposed integration architecture in `docs/tasks/mvp-implementation.md` describes the intended services:
+The main Compose configuration now defines the integrated application services:
 
-`db`, `mqtt`, `migrate`, `seed`, `api`, `worker`, `frontend`, and `simulator`.
+`db`, `mqtt`, `migrate`, `seed`, `backend`, `worker`, `frontend`, and `simulator`.
 
-Only `db` and `mqtt` are available in the main QA Compose configuration. The optional Backend QA overlay adds `db-test` and `backend-qa` for isolated Backend testing.
+The `seed` and `simulator` services are optional one-shot tools under the `tools` profile. They are not started by the regular `dev.py up` command.
 
-The Simulator-to-MQTT-to-Worker-to-PostgreSQL-to-API pipeline has been exercised in a separate disposable live QA environment. This does not mean that all application components are available as services in the main Compose configuration.
+The Backend is exposed to the frontend through the Nginx reverse proxy. The frontend is published at `http://localhost:8080`; the Backend listens internally on port `8000`.
 
-The following work remains:
+The current local workflow is:
 
-- Add and document a reproducible application-stack startup workflow.
-- Resolve the outstanding Simulator timestamp finding described in Section 12.
-- Verify the API through a separately running HTTP server.
-- Verify that the browser-based Dashboard displays data originating from the MQTT pipeline.
-- Repeat integration QA on the final agreed integrated revision.
-- Have another team member reproduce the documented workflow from a clean checkout.
+1. Initialize local configuration with `python tools/scripts/dev.py init`.
+2. Validate Compose with `python tools/scripts/dev.py config`.
+3. Start the long-running stack with `python tools/scripts/dev.py up`.
+4. Initialize registry data with `python tools/scripts/dev.py seed`.
+5. Publish test readings with `python tools/scripts/dev.py simulator --mode normal --cycles 1`.
+6. Verify the API through `http://localhost:8080/api/v1/`.
 
-Do not claim full end-to-end or production load-test completion until the corresponding tests have actually been executed and their evidence recorded.
+The following limitations remain:
+
+- `dev.py up` does not automatically seed registry data or start the Simulator.
+- Existing named volumes may retain database state between runs. A clean checkout alone does not guarantee an empty database.
+- The Backend readiness check verifies Backend/database readiness; it does not independently establish Worker health.
+- The infrastructure smoke check verifies PostgreSQL and MQTT connectivity only. It does not prove successful end-to-end ingestion.
+- Browser-based Dashboard verification using data generated through the complete Compose pipeline must be recorded separately.
+- The Simulator timestamp finding P2 described in Section 12 remains a separate item until its fix and regression test are verified.
+- The integrated workflow should be reproduced by another team member from a clean environment.
+
+Do not claim full end-to-end, browser-based, or production load-test completion until the corresponding tests have actually been executed and their evidence recorded.
 
 ## 10. Verification status
 
-The following table distinguishes infrastructure checks, component-level CI, live integration evidence, and remaining end-to-end work.
+The following table distinguishes historical component-level evidence from verification that must be performed on the current integrated Compose revision.
 
 | Component | Current status | Evidence / limitation |
 |---|---|---|
-| PostgreSQL QA | Verified | Local QA smoke check |
-| MQTT broker | Verified | Local publish/subscribe smoke check |
+| PostgreSQL QA | Verified historically | Local QA smoke check |
+| MQTT broker | Verified historically | Local publish/subscribe smoke check |
 | Backend Docker QA | Verified | Run `50493093492`, revision `857d1fa`; 83 tests passed |
 | Worker | Verified by CI | Worker revision `df49edd`, Worker CI run #6; 166 tests passed |
 | Simulator | Partially verified | 6 unit tests and 7 dry-run checks passed in An's environment; outstanding P2 timestamp finding remains |
 | Simulator live pipeline | Verified on test revision | `136625c`; live normal, invalid, duplicate, late, out-of-order and offline/recovery scenarios passed |
 | Bounded integration load | Verified on test revision | 60 messages accepted and persisted; approximately 4.65 readings/second under profiling |
 | Frontend CI | Verified by CI | Frontend CI run #62 passed |
-| Browser-based Dashboard | Not verified | Real browser flow using data originating from MQTT has not been demonstrated |
-| Full application-stack startup | Not verified | Main Compose configuration does not provide all application services |
-| Final integrated E2E | Pending | Must be repeated on the final agreed revision and reproduced by another team member |
+| Compose application-stack startup | Verified locally | `python tools/scripts/dev.py up` succeeded; db, mqtt, backend, worker and frontend started; migration completed |
+| Seed through Compose | Not verified on a fresh database | Existing database already contained registry data; seed was intentionally not rerun because it may update names and enabled flags |
+| API through frontend proxy | Verified locally | Readiness, device registry and six readings queried through `http://localhost:8080` |
+| Browser-based Dashboard | Not verified | Real browser flow using data originating from the MQTT pipeline has not been demonstrated |
+| Final integrated E2E | Pending verification | Must be repeated on the agreed integrated revision and reproduced by another team member |
+
+### 10.1. Compose verification on the current working tree (2026-12-24)
+
+- `python tools/scripts/dev.py up` completed successfully. PostgreSQL and MQTT became healthy; migration completed; Backend, Worker and Frontend started.
+- `python tools/scripts/dev.py simulator --mode normal --cycles 1` completed successfully with 3 devices, 6 logical messages and 6 publish attempts.
+- After stopping the duplicate Windows-host Worker process, the Docker Worker reconnected to MQTT using client ID `app05-worker`. A subsequent broker-log check over the last 30 seconds returned no matching duplicate-client messages.
+- The API was queried through the frontend Nginx proxy at `http://localhost:8080`. All six device/metric combinations returned one reading each: A-01, A-02 and B-01 for `power_kw` and `energy_kwh`.
+- This verification used an existing database containing registry records. The seed command was not rerun, so this is not evidence of a fresh-database `init → up → seed` workflow.
+- Browser-based Dashboard verification remains outstanding.
 
 Do not interpret infrastructure smoke-test success or component-level CI as proof of complete application integration.
 
-The exact revisions, environments, commands, and limitations are recorded in Section 12. Update this table only when corresponding evidence is available.
+The exact historical revisions, environments, commands, and limitations are recorded in Section 12. Update this table only when corresponding evidence is available.
 
 ## 11. Related documentation
 
@@ -197,7 +257,7 @@ The exact revisions, environments, commands, and limitations are recorded in Sec
 
 ## 12. Integration and bounded load plan (Issues #22 and #39)
 
-This section records the current integration evidence and the remaining verification limits. Evidence is tied to the exact commit and environment where it was produced; results from different branches or commits must not be treated as one end-to-end run.
+This section records historical integration evidence and the remaining verification limits. Evidence is tied to the exact commit and environment where it was produced; results from different branches or commits must not be treated as one end-to-end run. The historical results below are not evidence that the current PR #57 Compose revision has passed the same tests.
 
 ### 12.1. Verified evidence
 
