@@ -4,7 +4,26 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from src.simulator.simulator import DEFAULT_REGISTRY, generate, read_registry
+from src.simulator.simulator import DEFAULT_REGISTRY, configure_mqtt_security, generate, read_registry
+
+
+class SecurityConfigurationTests(unittest.TestCase):
+    def test_tls_and_credentials_are_configured_when_supplied(self):
+        from unittest.mock import Mock
+        client = Mock()
+        configure_mqtt_security(client, {
+            'MQTT_USERNAME': 'sender', 'MQTT_PASSWORD': 'test-only',
+            'MQTT_CA_CERT': '/test/ca.crt',
+        })
+        client.username_pw_set.assert_called_once_with('sender', 'test-only')
+        client.tls_set.assert_called_once_with(ca_certs='/test/ca.crt')
+
+    def test_local_defaults_do_not_enable_tls_or_auth(self):
+        from unittest.mock import Mock
+        client = Mock()
+        configure_mqtt_security(client, {})
+        client.username_pw_set.assert_not_called()
+        client.tls_set.assert_not_called()
 
 
 class SimulatorTests(unittest.TestCase):
