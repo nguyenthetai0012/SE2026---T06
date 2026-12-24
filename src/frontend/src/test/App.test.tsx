@@ -37,8 +37,10 @@ describe('Dashboard mock-first UI', () => {
   it('AC-04: displays alerts with their linked device and source values', async () => {
     renderDashboard('normal', '/alerts')
     const alert = await screen.findByTestId('alert-alert-0001')
-    expect(within(alert).getByText(/BLD-A · A-01/)).toBeInTheDocument()
+    expect(within(alert).getByText('BLD-A')).toBeInTheDocument()
+    expect(within(alert).getByText('A-01')).toBeInTheDocument()
     expect(within(alert).getByText(/10,1 kW/)).toBeInTheDocument()
+    expect(within(alert).getByText('Ngưỡng tham chiếu')).toBeInTheDocument()
     expect(within(alert).getByRole('link', { name: /xem lịch sử liên quan/i })).toHaveAttribute('href', '/devices/A-01/history')
   })
 
