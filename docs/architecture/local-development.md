@@ -211,7 +211,7 @@ The following limitations remain:
 - The Backend readiness check verifies Backend/database readiness; it does not independently establish Worker health.
 - The infrastructure smoke check verifies PostgreSQL and MQTT connectivity only. It does not prove successful end-to-end ingestion.
 - Browser-based Dashboard verification using data generated through the complete Compose pipeline must be recorded separately.
-- The Simulator timestamp finding P2 described in Section 12 remains a separate item until its fix and regression test are verified.
+- Simulator P2 deadline-boundary fix is addressed in PR #46 (ca73b6c), with regression tests covering slot expiry, late ACKs and clock guards.
 - The integrated workflow should be reproduced by another team member from a clean environment.
 
 Do not claim full end-to-end, browser-based, or production load-test completion until the corresponding tests have actually been executed and their evidence recorded.
@@ -226,12 +226,12 @@ The following table distinguishes historical component-level evidence from verif
 | MQTT broker | Verified historically | Local publish/subscribe smoke check |
 | Backend Docker QA | Verified | Run `50493093492`, revision `857d1fa`; 83 tests passed |
 | Worker | Verified by CI | Worker revision `df49edd`, Worker CI run #6; 166 tests passed |
-| Simulator | Partially verified | 6 unit tests and 7 dry-run checks passed in An's environment; outstanding P2 timestamp finding remains |
+| Simulator | P2 fix verified in PR #46 | Commit ca73b6c; regression tests cover batch deadline boundaries, late ACKs, clock discontinuities and transport failures |
 | Simulator live pipeline | Verified on test revision | `136625c`; live normal, invalid, duplicate, late, out-of-order and offline/recovery scenarios passed |
 | Bounded integration load | Verified on test revision | 60 messages accepted and persisted; approximately 4.65 readings/second under profiling |
 | Frontend CI | Verified by CI | Frontend CI run #62 passed |
 | Compose application-stack startup | Verified locally | `python tools/scripts/dev.py up` succeeded; db, mqtt, backend, worker and frontend started; migration completed |
-| Seed through Compose | Not verified on a fresh database | Existing database already contained registry data; seed was intentionally not rerun because it may update names and enabled flags |
+| Seed through Compose | Verified on a fresh database | Isolated project `app05-fresh`; seed inserted 2 buildings and 3 devices, with no updates or unchanged records |
 | API through frontend proxy | Verified locally | Readiness, device registry and six readings queried through `http://localhost:8080` |
 | Browser-based Dashboard | Not verified | Real browser flow using data originating from the MQTT pipeline has not been demonstrated |
 | Final integrated E2E | Pending verification | Must be repeated on the agreed integrated revision and reproduced by another team member |
@@ -244,6 +244,21 @@ The following table distinguishes historical component-level evidence from verif
 - The API was queried through the frontend Nginx proxy at `http://localhost:8080`. All six device/metric combinations returned one reading each: A-01, A-02 and B-01 for `power_kw` and `energy_kwh`.
 - This verification used an existing database containing registry records. The seed command was not rerun, so this is not evidence of a fresh-database `init → up → seed` workflow.
 - Browser-based Dashboard verification remains outstanding.
+
+### Fresh isolated Compose verification — 2026-12-24
+
+A separate Compose project named `app05-fresh` was started with newly created PostgreSQL and MQTT volumes.
+
+- PostgreSQL and MQTT became healthy; database migration completed.
+- Seed inserted buildings `BLD-A`, `BLD-B` and devices `A-01`, `A-02`, `B-01`; no records were updated or left unchanged.
+- Backend readiness returned `ready`.
+- Simulator normal mode completed one cycle: 3 devices, 6 logical messages and 6 publish attempts.
+- Worker connected to MQTT and subscribed to `campus/v1/+/+/readings`.
+- Devices API through Nginx returned all 3 seeded devices.
+- Readings API through Nginx returned 6 readings: `power_kw` and `energy_kwh` for each device.
+- All 6 readings had `is_late=false` and `is_out_of_order=false`.
+
+This verifies the fresh-database Compose data flow through Simulator, MQTT, Worker, PostgreSQL, Backend API and Nginx. Browser-based Dashboard verification remains outstanding.
 
 Do not interpret infrastructure smoke-test success or component-level CI as proof of complete application integration.
 
@@ -300,8 +315,7 @@ The measured rate was collected while Python profiling was enabled. It is test e
 
 ### 12.4. Remaining verification
 
-- Simulator finding P2: normal mode without an explicit `--start` may generate backdated timestamps across multiple cycles. This requires a separate fix and regression test before treating that behavior as resolved.
 - The live integration tests use FastAPI TestClient. A separately running HTTP server and real browser-based Dashboard flow have not yet been verified.
 - The full Backend suite of 189 tests was collected but not executed as part of this review.
-- Final QA must be repeated against the exact integrated revision after the Simulator P2 fix and the agreed Worker/Simulator integration changes are incorporated.
+- Final QA must be repeated against the exact integrated revision after PR #47 and the agreed Worker/Simulator integration changes are incorporated. Fresh-database seed and Compose pipeline evidence are now recorded for the isolated `app05-fresh` revision.
 - Issue #39 and Issue #22 should remain open until the final integrated flow and Dashboard evidence are reproducible by another team member.
