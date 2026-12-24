@@ -1,0 +1,9 @@
+# Optional LAN listener. Keep the existing 1883 listener bound to localhost.
+# Start with: docker compose -f compose.yml -f compose.lan.yml ...
+services:
+  mqtt:
+    ports:
+      - "${LAN_BIND_IP:?Set LAN_BIND_IP to the server LAN address}:${LAN_MQTT_PORT:-8883}:8883"
+    volumes:
+      - ./mosquitto.lan.conf:/mosquitto/config/mosquitto.conf:ro
+      - ${LAN_MQTT_SECRETS_DIR:?Set LAN_MQTT_SECRETS_DIR}:/mosquitto/lan:ro
