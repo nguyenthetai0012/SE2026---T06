@@ -59,14 +59,14 @@ export function App({ repository: suppliedRepository }: { repository?: Dashboard
       </aside>
 
       <div className="main-column">
-        <header className="topbar"><div className="breadcrumb"><span>APP-05</span><span aria-hidden="true">/</span><strong>Smart Campus Energy</strong></div><div className="topbar-actions"><button className="theme-toggle" type="button" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={theme === 'dark'} onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}>{theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button><span className="timezone-chip">◷ &nbsp; Asia/Ho_Chi_Minh</span>{mode === 'mock' && import.meta.env.DEV && <MockScenarioPicker />}</div></header>
+        <header className="topbar"><div className="topbar-actions"><button className="theme-toggle" type="button" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={theme === 'dark'} onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}>{theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button><span className="timezone-chip">◷ &nbsp; Asia/Ho_Chi_Minh</span>{mode === 'mock' && import.meta.env.DEV && <MockScenarioPicker />}</div></header>
         <main className="main-content">
           {route.page === 'overview' && <OverviewPage repository={repository} />}
           {route.page === 'devices' && <DevicesPage key={route.buildingId ?? 'all'} repository={repository} initialBuildingId={route.buildingId} />}
           {route.page === 'history' && <HistoryPage key={route.deviceId} repository={repository} deviceId={route.deviceId} />}
           {route.page === 'alerts' && <AlertsPage repository={repository} />}
         </main>
-        <footer className="app-footer"><span>APP-05 · Smart Campus Energy Dashboard</span><span>{mode === 'mock' ? 'Dữ liệu mô phỏng cho phát triển Frontend' : 'Dữ liệu từ API'}</span></footer>
+        <footer className="app-footer"><span>{mode === 'mock' ? 'Dữ liệu mô phỏng' : 'Dữ liệu từ API'}</span></footer>
       </div>
     </div>
   )
