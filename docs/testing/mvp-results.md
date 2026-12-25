@@ -45,11 +45,18 @@ Sương bàn giao phần còn lại cho trưởng nhóm ngày 25/12. "Test" là 
 
 ID thiết bị không tồn tại hiển thị lỗi kèm mã yêu cầu và nút thử lại.
 
+## Kiểm trên Compose trong CI
+
+Job `PostgreSQL and MQTT smoke` của `qa.yml` chạy thêm hai bước:
+
+- `tests/e2e/frontend/compose-smoke.mjs`: Chrome mở Dashboard của container Nginx (cổng 8080): tổng quan, lọc thiết bị, lịch sử có bản ghi (mở thẳng URL con), cảnh báo.
+- Dừng broker, chờ container Worker chuyển `unhealthy`; bật lại, chờ về `healthy`.
+
+Lần chạy đầu (25/12, PR #70): Dashboard đạt; Worker `unhealthy` khoảng 72 giây sau khi dừng broker và về `healthy` khoảng 61 giây sau khi bật lại broker.
+
 ## Chưa kiểm chứng / ngoài phạm vi
 
 - Thành viên khác tự làm theo runbook trên máy của họ (#22).
-- Dashboard chưa kiểm trên trình duyệt với chính container Nginx của Compose.
-- Trạng thái `unhealthy` của container Worker chưa được quan sát trên Compose.
 - Chưa đo nhiều người dùng đồng thời, tài nguyên DB/Worker hay tốc độ cập nhật UI; máy đo 2 CPU.
 - Image node/nginx chưa ghim phiên bản.
 - Broker cho phép anonymous, chỉ dùng demo nội bộ. TLS/LAN (#62), giao diện sáng/tối (#63) và xác nhận cảnh báo chưa đưa vào.
