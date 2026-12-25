@@ -6,6 +6,12 @@ import { AppLink } from '../../app/navigation'
 import { PageTitle, QueryPanel } from '../../components/QueryPanel'
 import { useDashboardQuery } from '../../components/useDashboardQuery'
 
+function formatCoverage(ratio: number): string {
+  if (ratio > 0 && ratio < 0.01) return '<1%'
+  if (ratio < 1 && ratio >= 0.995) return '<100%'
+  return `${formatNumber(ratio * 100, 0)}%`
+}
+
 export function OverviewPage({ repository }: { repository: DashboardRepository }) {
   const [range, setRange] = useState(() => repository.getDefaultSummaryRange())
   const load = useCallback(() => repository.getSummary({ range }), [repository, range])
@@ -33,8 +39,8 @@ export function OverviewPage({ repository }: { repository: DashboardRepository }
                   <strong>{building.energyKwh === null ? 'Chưa có dữ liệu' : formatNumber(building.energyKwh)}</strong>
                   {building.energyKwh !== null && <span>{building.unit}</span>}
                 </div>
-                <div className="coverage-row"><span>Mức phủ dữ liệu</span><strong>{building.coverage === 'none' ? 'Chưa có' : `${formatNumber(building.coverageRatio * 100, 0)}%`}</strong></div>
-                <div className="coverage-track" aria-label={`Mức phủ ${formatNumber(building.coverageRatio * 100, 0)} phần trăm`}><span style={{ width: `${Math.min(100, Math.max(0, building.coverageRatio * 100))}%` }} /></div>
+                <div className="coverage-row"><span>Mức phủ dữ liệu</span><strong>{building.coverage === 'none' ? 'Chưa có' : formatCoverage(building.coverageRatio)}</strong></div>
+                <div className="coverage-track" aria-label={building.coverage === 'none' ? 'Mức phủ chưa có dữ liệu' : `Mức phủ ${formatCoverage(building.coverageRatio)}`}><span style={{ width: `${Math.min(100, Math.max(0, building.coverageRatio * 100))}%` }} /></div>
                 <p className={`coverage-copy coverage-${building.coverage}`}>
                   {building.coverage === 'partial' ? 'Điện năng ghi nhận — dữ liệu chưa đầy đủ' : building.coverage === 'none' ? 'Chưa có khoảng đo được ghi nhận' : `${building.includedIntervalCount} khoảng đo được ghi nhận`}
                 </p>
