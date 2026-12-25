@@ -70,13 +70,16 @@ function HistoryChart({ readings, range }: { readings: Reading[]; range: TimeRan
   return (
     <div className="chart-layout">
       <span className="chart-max">{formatNumber(high)}</span>
-      <svg className="line-chart" viewBox="0 0 100 100" role="img" aria-label={`Biểu đồ ${readings.length} điểm dữ liệu, đơn vị ${readings[0].unit}`}>
-        <line x1="6" y1="20" x2="94" y2="20" className="chart-gridline" /><line x1="6" y1="51" x2="94" y2="51" className="chart-gridline" /><line x1="6" y1="82" x2="94" y2="82" className="chart-gridline" />
-        <polyline points={points} className="chart-line" />
+      <svg className="line-chart" role="img" aria-label={`Biểu đồ ${readings.length} điểm dữ liệu, đơn vị ${readings[0].unit}`}>
+        <line x1="6%" y1="20%" x2="94%" y2="20%" className="chart-gridline" /><line x1="6%" y1="51%" x2="94%" y2="51%" className="chart-gridline" /><line x1="6%" y1="82%" x2="94%" y2="82%" className="chart-gridline" />
+        {/* polyline không nhận đơn vị %, nên đặt trong svg lồng được kéo giãn theo cả hai chiều. */}
+        <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">
+          <polyline points={points} className="chart-line" />
+        </svg>
         {readings.map((reading) => {
           const x = xFor(reading.eventTime)
           const y = 82 - ((reading.value - low) / span) * 62
-          return <circle key={reading.messageId} cx={x} cy={y} r="2.2" className={reading.isLate ? 'chart-point chart-point-late' : 'chart-point'}><title>{`${formatDateTime(reading.eventTime)} · ${formatNumber(reading.value)} ${reading.unit}${reading.isLate ? ' · đến trễ' : ''}`}</title></circle>
+          return <circle key={reading.messageId} cx={`${x}%`} cy={`${y}%`} r="4" className={reading.isLate ? 'chart-point chart-point-late' : 'chart-point'}><title>{`${formatDateTime(reading.eventTime)} · ${formatNumber(reading.value)} ${reading.unit}${reading.isLate ? ' · đến trễ' : ''}`}</title></circle>
         })}
       </svg>
       <span className="chart-min">{formatNumber(low)}</span>

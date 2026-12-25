@@ -93,6 +93,8 @@ PostgreSQL is not published to a host port by default. Containers communicate wi
 
 The MQTT broker is published to `127.0.0.1` using `MQTT_PORT`, which defaults to `1883`.
 
+If port `1883` is already taken on the host (for example by a local Mosquitto service on Windows), set `MQTT_PORT=1884` in `.env` before `up`. This changes only the host port; the Simulator and Worker inside Compose still connect to `mqtt:1883`.
+
 The frontend is available at:
 
 `http://localhost:8080`
@@ -321,4 +323,4 @@ The measured rate was collected while Python profiling was enabled. It is test e
 - The live integration tests use FastAPI TestClient. The HTTP path through Nginx is exercised separately by the Compose data-flow step in the QA workflow.
 - A real browser-based Dashboard flow with MQTT data must be recorded separately.
 - Verify the opt-in realtime offline/recovery scenario (`APP05_LIVE_OFFLINE=1`) separately in an isolated environment.
-- Issue #39 and Issue #22 should remain open until the final integrated flow and Dashboard evidence are reproducible by another team member.
+- Update 25/12: a second reproduction of the integrated flow on a clean clone was recorded on [Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574).
