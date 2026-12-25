@@ -62,7 +62,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <h1>Smart Campus<br>Energy Dashboard</h1>
  <p class="deck">Yêu cầu sản phẩm, luồng dữ liệu và căn cứ kiểm chứng cho dự án APP-05.</p>
  <div class="cover-box"><strong>Bản tổng hợp phục vụ làm việc nhóm và báo cáo môn học.</strong><br>Sáu ca sử dụng, sơ đồ xử lý, mô hình dữ liệu, tiêu chí nghiệm thu và bằng chứng kiểm thử.</div>
- <div class="cover-meta"><strong>Mã đề tài</strong><span>APP-05 · IoT / Realtime</span><strong>Sản phẩm</strong><span>Dashboard web dùng dữ liệu cảm biến mô phỏng</span><strong>Nhóm</strong><span>Nguyễn Thế Tài<br>Trần Thị Minh Sương<br>Nguyễn Thái An<br>Nguyễn Thị Hồng Ngọc</span><strong>Giảng viên</strong><span>Bùi Sỹ Nguyên</span><strong>Ngày đối chiếu</strong><span>25/12/2026 · cập nhật bởi trưởng nhóm sau bàn giao</span><strong>Nguồn chính</strong><span>GitHub main <b>19c6c04</b> và các PR được ghi trong tài liệu</span></div>
+ <div class="cover-meta"><strong>Mã đề tài</strong><span>APP-05 · IoT / Realtime</span><strong>Sản phẩm</strong><span>Dashboard web dùng dữ liệu cảm biến mô phỏng</span><strong>Nhóm</strong><span>Nguyễn Thế Tài<br>Trần Thị Minh Sương<br>Nguyễn Thái An<br>Nguyễn Thị Hồng Ngọc</span><strong>Giảng viên</strong><span>Bùi Sỹ Nguyên</span><strong>Ngày đối chiếu</strong><span>25/12/2026 · cập nhật bởi trưởng nhóm sau bàn giao</span><strong>Nguồn chính</strong><span>GitHub main <b>3abe912</b> (mã ứng dụng) và các PR được ghi trong tài liệu</span></div>
  <div style="margin-top:15mm; color:#69818b; font-size:9pt">Nguồn cập nhật chính thức: github.com/nguyenthetai0012/SE2026---T06</div>
  <div class="footer"><span>APP-05 · REQUIREMENTS</span><span>01</span></div>
 </section>
@@ -140,7 +140,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
   <g fill="none" stroke="#15958e" stroke-width="4" marker-end="url(#arrow)"><path d="M222 61 H332"/><path d="M557 61 H667"/><path d="M785 104 V181"/><path d="M678 236 H568"/><path d="M343 236 H233"/></g>
  </svg>
  <h3>Trách nhiệm chính theo luồng</h3>
- <p><strong>An</strong> phụ trách dữ liệu giả lập và MQTT; <strong>Tài</strong> phụ trách Worker, lưu trữ và API; <strong>Sương</strong> phụ trách Dashboard; <strong>Ngọc</strong> điều phối CI, kiểm thử và môi trường chạy.</p>
+ <p><strong>An</strong> phụ trách Simulator, MQTT và định dạng dữ liệu (data contract), phối hợp kiểm thử các kịch bản dữ liệu và đối chiếu luồng tích hợp với Backend; <strong>Tài</strong> phụ trách Worker, lưu trữ và API; <strong>Sương</strong> phụ trách Dashboard; <strong>Ngọc</strong> điều phối CI, kiểm thử và môi trường chạy.</p>
  <div class="notice"><strong>Nguyên tắc dữ liệu.</strong> Dashboard đọc kết quả từ API; Backend chịu trách nhiệm xử lý dữ liệu và trả trạng thái/cảnh báo. Broker xác nhận nhận bản tin không tự chứng minh dữ liệu đã lưu thành công.</div>
  <div class="footer"><span>Tham chiếu: docs/architecture/mvp-system.md</span><span>04</span></div>
 </section>
@@ -614,7 +614,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 
 <section id="p24" class="page">
  <div class="top"><span>APP-05 / REQUIREMENTS</span><span>09 · TRẠNG THÁI ĐỐI CHIẾU</span></div>
- <div class="eyebrow">Snapshot 25/12/2026 · main 19c6c04</div>
+ <div class="eyebrow">Snapshot 25/12/2026 · main 3abe912</div>
  <h2>Đã có gì, còn gì cần hoàn thiện?</h2>
  <table class="smalltable"><colgroup><col style="width:25%"><col style="width:50%"><col style="width:25%"></colgroup><thead><tr><th>Phần</th><th>Bằng chứng / trạng thái</th><th>Nguồn</th></tr>
 </thead><tbody>
@@ -623,9 +623,9 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <tr><td>Worker MQTT</td><td>Kiểm tra, chống trùng, cảnh báo và health check đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/41">#41</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/56">#56</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/66">#66</a></td></tr>
  <tr><td>Simulator</td><td>Các kịch bản normal, invalid, duplicate, late, out-of-order, offline, load đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/46">#46</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a></td></tr>
  <tr><td>Tích hợp / Compose</td><td>Toàn hệ thống chạy trong Docker Compose; CI kiểm Dashboard qua Nginx, offline/hồi phục và đối chiếu DB với API.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/64">#64</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/70">#70</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/71">#71</a></td></tr>
- <tr><td>Kết quả kiểm chứng</td><td>Load 3000/3000 reading (một lần chạy). Ngày 25/12, Tài chạy lại từ bản clone mới trên Windows 11 (có AI hướng dẫn): 26 reading, A-02 offline rồi hoạt động lại.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/19c6c044788ec1870d50834a7bbf5b9ad8eb8a0b/docs/testing/mvp-results.md">mvp-results.md</a></td></tr>
+ <tr><td>Kết quả kiểm chứng</td><td>Load 3000/3000 reading (một lần chạy). <a href="https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/51755528352">Nghiệm thu Compose</a> tại 7a3415e: 6 reading (normal), 20 reading sau offline/hồi phục, DB khớp API (20 reading, 3 alert), A-02 offline → online trên cùng tab. Tại 19c6c04, Tài chạy lại từ bản clone mới trên Windows 11 (có AI hướng dẫn): 26 reading, A-02 offline rồi hoạt động lại.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/19c6c044788ec1870d50834a7bbf5b9ad8eb8a0b/docs/testing/mvp-results.md">mvp-results.md</a></td></tr>
  </tbody></table>
- <div class="notice warn"><strong>Chưa kết luận:</strong> load đạt ngưỡng hiệu năng; demo không Internet đã được diễn tập. Ngọc chưa rà bản runbook hiện tại (An đã rà phần Simulator/MQTT). Các PR tích hợp ngày 25/12 (#64–#73) do AI agent thực hiện và merge theo yêu cầu trưởng nhóm, chưa có người review độc lập.</div>
+ <div class="notice warn"><strong>Chưa kết luận:</strong> load đạt ngưỡng hiệu năng; demo không Internet đã được diễn tập. Ngọc chưa rà bản runbook hiện tại (An đã rà phần Simulator/MQTT). Các PR tích hợp ngày 25/12 (#64–#75 và PR tài liệu cuối) do AI agent thực hiện và merge theo yêu cầu trưởng nhóm, chưa có người review độc lập. Hai lượt chạy trên không bao gồm các commit sau SHA của chúng.</div>
  <p class="tiny muted">Trạng thái có thể thay đổi sau thời điểm đối chiếu. GitHub là nguồn cập nhật chính; không lấy CI của một SHA làm bằng chứng cho SHA khác.</p>
  <div class="footer"><span>Snapshot · không thay thế trang PR / Issue</span><span>24</span></div>
 </section>
@@ -648,7 +648,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 <p>Desktop app có thể tái sử dụng UI/API về sau; khả năng vận hành khi mất mạng hoặc triển khai thực tế cần thiết kế và kiểm thử riêng.</p>
 </div>
 </div>
- <p style="margin-top:4mm"><strong>Điều kiện chốt:</strong> các PR thành phần được review, tích hợp; các bước chạy lại có thể tái lập từ môi trường sạch; giới hạn còn lại được ghi rõ. Nếu chưa chứng minh được bước nào, không trình bày là đã đạt.</p>
+ <p style="margin-top:4mm"><strong>Điều kiện chốt:</strong> các PR thành phần được review, tích hợp; các bước chạy lại có thể tái lập từ môi trường sạch; giới hạn còn lại được ghi rõ. Nếu chưa chứng minh được bước nào, không trình bày là đã đạt. <strong>Hiện trạng 25/12:</strong> điều kiện review độc lập cho các PR tích hợp cuối chưa đạt. <strong>Ngoài phạm vi, để phát triển sau:</strong> đăng nhập, TLS khi mở ra mạng LAN, xác nhận (ack) cảnh báo.</p>
  <div class="footer"><span>Kịch bản chuẩn bị · không giả định demo offline đã thành công</span><span>25</span></div>
 </section>
 
