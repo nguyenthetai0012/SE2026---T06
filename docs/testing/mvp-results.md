@@ -24,6 +24,27 @@ PR #64, commit `a8605ca`: `up`, `seed`, Simulator một cycle, 6 reading (3 thi�
 | Worker khi broker dừng 30s rồi chạy lại (mức tiến trình) | heartbeat ngừng (31s > ngưỡng 15s), sau đó cập nhật lại |
 | Load: `--mode load --cycles 500 --rate 50 --seed 11` | 3000/3000 reading, khoảng 62s; 360 alert = 360 reading vượt ngưỡng; db_failures=0 |
 
+## Đối chiếu AC-01…AC-12 của Dashboard
+
+Sương bàn giao phần còn lại cho trưởng nhóm ngày 25/12. "Test" là test trong `src/frontend/src/test/`, chạy trong CI.
+"Trình duyệt" là agent kiểm trên Chromium với Backend thật và dữ liệu qua MQTT. Đây không phải xác nhận của Sương.
+
+| AC | Test | Trình duyệt |
+| --- | --- | --- |
+| 01 tổng quan theo tòa nhà | có | đạt |
+| 02 đúng phạm vi tòa nhà | có | đạt: lọc A không còn B-01 |
+| 03, 06 lịch sử theo thiết bị và khoảng thời gian | có | xem được lịch sử; chưa đổi khoảng thời gian bằng tay |
+| 04 cảnh báo đúng đối tượng | có | đạt |
+| 05 offline/online | có | đạt |
+| 07 đang tải | có | chưa quan sát được |
+| 08 rỗng | có | đạt: cảnh báo rỗng |
+| 09 lỗi và thử lại | có | đạt: dừng Backend rồi thử lại |
+| 10 đến trễ | có | đạt: nhãn "Đến trễ" |
+| 11 lỗi tải khác offline | có | đạt |
+| 12 không trộn đối tượng | có | đạt trong các màn đã xem |
+
+ID thiết bị không tồn tại hiển thị lỗi kèm mã yêu cầu và nút thử lại.
+
 ## Chưa kiểm chứng / ngoài phạm vi
 
 - Thành viên khác tự làm theo runbook trên máy của họ (#22).

@@ -5,13 +5,13 @@ Nguồn: [Issue #12](https://github.com/nguyenthetai0012/SE2026---T06/issues/12)
 
 ## Trạng thái nguồn và các giả định cô lập
 
-PR #27 đã merge vào `main`; `docs/decisions/mvp-baseline.md` ghi baseline được chấp thuận một phần. Các xác nhận còn thiếu vẫn cần hoàn tất tại Issue #21. DTO hiện đối chiếu với `docs/contracts/mvp-api.md` và OpenAPI Backend trên `main`:
+PR #27 đã merge vào `main`; [baseline](../decisions/mvp-baseline.md) được chấp nhận một phần, không đồng nghĩa mọi thành viên đã xác nhận toàn bộ contract. [Sương đã rà DTO/state/mock cho AC01–12](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7366794431) ở mức thiết kế và test hiện có, không phải nghiệm thu end-to-end. [Ngọc đã rà phần QA](https://github.com/nguyenthetai0012/SE2026---T06/pull/27#issuecomment-7868671203), nhưng E2E, load và chạy từ checkout sạch vẫn chưa được xác minh. Vì vậy:
 
-- Frontend dùng DTO snake_case từ `docs/contracts/mvp-api.md` trong `src/api/dto.ts`.
+- Frontend dùng DTO snake_case theo [mvp-api.md](../contracts/mvp-api.md) trong `src/api/dto.ts`; trạng thái phê duyệt theo baseline.
 - `src/api/mapper.ts` là nơi duy nhất đổi wire DTO sang view model camelCase cho giao diện.
 - `src/api/repository.ts` là nơi duy nhất chọn mock hay API; API endpoint và query mapping nằm trong `src/api/httpRepository.ts`.
 - Mock nằm trong `src/mocks/`; component không rẽ nhánh theo chế độ mock/API.
-- Khi DTO thay đổi, cập nhật adapter/mapping, fixture và kiểm thử tương ứng; giao diện phụ thuộc view model.
+- Khi DTO thay đổi, cần đối chiếu contract, adapter/mapping, fixture và test; giao diện phụ thuộc view model.
 
 ## Dữ liệu theo màn hình
 
@@ -22,7 +22,7 @@ PR #27 đã merge vào `main`; `docs/decisions/mvp-baseline.md` ghi baseline đ�
 | Lịch sử | Message/device/building ID, metric, event/received time, interval, value/unit, late/out-of-order | `Reading` | Lọc theo device/metric/range; giữ cờ do nguồn trả về; hiển thị bảng cùng biểu đồ đơn giản. Không suy cờ từ timestamp phía browser. |
 | Cảnh báo | Alert/message/device/building ID, event/detected time, metric, value/threshold/unit, description | `Alert` | Chỉ hiển thị alert do repository trả về; không tự tạo alert, severity, trạng thái xử lý hay ngưỡng. |
 
-Các field và route lấy từ `docs/contracts/mvp-api.md` trên `main`; trạng thái xác nhận từng phần được ghi trong baseline và Issue #21. Không tự coi phần chưa xác nhận là đã được toàn nhóm duyệt.
+Các tên field, route, metric, status và envelope đối chiếu với `mvp-api.md` trên `main`; trạng thái xác nhận từng phần theo baseline và Issue #21. Không tự thay đổi contract.
 
 ## Mock scenarios
 
@@ -53,4 +53,4 @@ Scenario được chọn trong mock repository hoặc qua query parameter chỉ 
 | AC-11 | Error state riêng với status offline/unknown của Device. |
 | AC-12 | Filter và links giữ đúng building/device identity giữa summary, devices, history, alerts; test kiểm tra chuyển từ summary sang danh sách lọc. |
 
-Issue #12 còn chờ nhóm duyệt view model và DTO nguồn. PR này không sửa API/MQTT contract, không định nghĩa công thức năng lượng, alert threshold hay freshness/offline policy.
+Sương đã ghi nhận phạm vi đối chiếu Frontend ở liên kết trên; việc duyệt contract chung và kiểm thử end-to-end vẫn theo Issue #21 và #39. Cờ late trong fixture tài liệu đã được sửa ở [PR #50](https://github.com/nguyenthetai0012/SE2026---T06/pull/50). Tài liệu này không sửa API/MQTT contract, không định nghĩa công thức năng lượng, alert threshold hay freshness/offline policy.
