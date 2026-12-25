@@ -151,9 +151,9 @@ h2 { font-size: 17px; }
 .chart-max, .chart-min { color: #89958f; font-size: 9px; padding-top: 8px; text-align: right; }
 .chart-min { grid-row: 2; }
 .line-chart { height: 180px; overflow: visible; width: 100%; }
-.chart-gridline { stroke: #e8eee9; stroke-dasharray: 2 2; stroke-width: .7; }
-.chart-line { fill: none; stroke: #408c69; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
-.chart-point { fill: #fff; stroke: #408c69; stroke-width: 1.4; }
+.chart-gridline { stroke: #e8eee9; stroke-dasharray: 4 4; stroke-width: 1; }
+.chart-line { fill: none; stroke: #408c69; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.chart-point { fill: #fff; stroke: #408c69; stroke-width: 2; }
 .chart-point-late { fill: #f7c175; stroke: #a26317; }
 .chart-axis { color: #8a9690; display: flex; font-size: 9px; grid-column: 2; justify-content: space-between; }
 .table-wrap { background: white; border: 1px solid var(--line); border-radius: 13px; overflow-x: auto; }

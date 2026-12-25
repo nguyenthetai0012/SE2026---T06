@@ -34,6 +34,16 @@ describe('Dashboard mock-first UI', () => {
     expect(rows[1]).toHaveTextContent('Đến trễ')
   })
 
+  it('positions history points across the full chart width', async () => {
+    renderDashboard('normal', '/devices/A-01/history')
+    const chart = await screen.findByRole('img', { name: /biểu đồ/i })
+    // viewBox vuông làm biểu đồ co vào giữa thẻ rộng, lệch so với nhãn thời gian.
+    expect(chart).not.toHaveAttribute('viewBox')
+    const points = [...chart.querySelectorAll('circle')]
+    expect(points.length).toBeGreaterThan(0)
+    for (const point of points) expect(point.getAttribute('cx')).toMatch(/%$/)
+  })
+
   it('AC-04: displays alerts with their linked device and source values', async () => {
     renderDashboard('normal', '/alerts')
     const alert = await screen.findByTestId('alert-alert-0001')

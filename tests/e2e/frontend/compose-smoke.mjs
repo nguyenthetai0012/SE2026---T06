@@ -33,6 +33,10 @@ async function main() {
     // Mở thẳng URL con: kiểm cả cấu hình SPA fallback của Nginx.
     await page.goto(`${base}/devices/A-01/history`)
     await page.locator('table tbody tr').first().waitFor()
+    // Vùng vẽ phải trải theo chiều ngang của biểu đồ, khớp với nhãn thời gian bên dưới.
+    const ratio = await page.locator('.line-chart').evaluate((svg) =>
+      svg.querySelector('.chart-gridline').getBoundingClientRect().width / svg.getBoundingClientRect().width)
+    assert.ok(ratio > 0.8, `vùng vẽ chỉ chiếm ${ratio.toFixed(2)} chiều ngang`)
 
     await page.goto(`${base}/alerts`)
     await page.locator('[data-testid^="alert-"], .state-empty').first().waitFor()
