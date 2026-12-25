@@ -237,10 +237,12 @@ The following table distinguishes historical component-level evidence from verif
 | Compose application-stack startup | Verified locally | `python tools/scripts/dev.py up` succeeded; db, mqtt, backend, worker and frontend started; migration completed |
 | Seed through Compose | Verified on a fresh database | Isolated project `app05-fresh`; seed inserted 2 buildings and 3 devices, with no updates or unchanged records |
 | API through frontend proxy | Verified locally | Readiness, device registry and six readings queried through `http://localhost:8080` |
-| Browser-based Dashboard | Not verified | Real browser flow using data originating from the MQTT pipeline has not been demonstrated |
-| Final integrated E2E | Pending verification | Must be repeated on the agreed integrated revision and reproduced by another team member |
+| Browser-based Dashboard | Verified on 25/12 | Playwright against Nginx with MQTT-originated data ([acceptance run at `7a3415e`](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/51755528352)); four screens also viewed manually in the [Windows reproduction at `19c6c04`](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574) |
+| Integrated E2E | Verified on the listed revisions | [acceptance run at `7a3415e`](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/51755528352): 6 then 20 readings, 3 alerts, A-02 offline then online; [Windows reproduction at `19c6c04`](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574): reproduced by the team lead with AI assistance. No separate reproduction by a second team member is recorded, and later commits are not covered by these two runs |
 
-### 10.1. Compose verification on the current working tree (2026-12-24)
+### 10.1. Compose verification on the working tree of 2026-12-24 (historical)
+
+> Historical record. The browser verification listed as outstanding below was completed on 25/12; see the table above.
 
 - `python tools/scripts/dev.py up` completed successfully. PostgreSQL and MQTT became healthy; migration completed; Backend, Worker and Frontend started.
 - `python tools/scripts/dev.py simulator --mode normal --cycles 1` completed successfully with 3 devices, 6 logical messages and 6 publish attempts.
@@ -249,7 +251,9 @@ The following table distinguishes historical component-level evidence from verif
 - This verification used an existing database containing registry records. The seed command was not rerun, so this is not evidence of a fresh-database `init → up → seed` workflow.
 - Browser-based Dashboard verification remains outstanding.
 
-### Fresh isolated Compose verification — 2026-12-24
+### Fresh isolated Compose verification — 2026-12-24 (historical)
+
+> Historical record. The browser verification listed as outstanding below was completed on 25/12; see the table above.
 
 A separate Compose project named `app05-fresh` was started with newly created PostgreSQL and MQTT volumes.
 
@@ -321,6 +325,6 @@ The measured rate was collected while Python profiling was enabled. It is test e
 
 - QA #35, Worker #41, Simulator #46, Worker safety net #56 and the pipeline tests from #47 have merged into main.
 - The live integration tests use FastAPI TestClient. The HTTP path through Nginx is exercised separately by the Compose data-flow step in the QA workflow.
-- A real browser-based Dashboard flow with MQTT data must be recorded separately.
-- Verify the opt-in realtime offline/recovery scenario (`APP05_LIVE_OFFLINE=1`) separately in an isolated environment.
+- Update 25/12: a browser-based Dashboard flow with MQTT data, including offline and recovery, is recorded in the [acceptance run at `7a3415e`](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/51755528352).
+- No separate run of the opt-in pytest offline/recovery scenario (`APP05_LIVE_OFFLINE=1`) on the current main is recorded here. Offline and recovery behavior is covered by the acceptance run above.
 - Update 25/12: a second reproduction of the integrated flow on a clean clone was recorded on [Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574).
