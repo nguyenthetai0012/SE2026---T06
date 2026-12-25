@@ -100,7 +100,7 @@
         "interval_start": null,
         "value": 8,
         "unit": "kW",
-        "is_late": false,
+        "is_late": true,
         "is_out_of_order": true
       },
       {
