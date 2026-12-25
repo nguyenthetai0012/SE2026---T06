@@ -1,12 +1,24 @@
 name: app05-ngoc-qa
 
+x-backend-environment: &backend-environment
+  DATABASE_URL: postgresql+psycopg://app05_qa:${POSTGRES_PASSWORD}@db:5432/app05_qa
+  TZ: UTC
+  MQTT_HOST: mqtt
+  MQTT_PORT: "1883"
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-8000}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+
+x-backend-build: &backend-build
+  context: ../..
+  dockerfile: infrastructure/docker/Dockerfile.backend
+
 services:
   db:
     image: postgres:16.15-alpine
     environment:
       POSTGRES_DB: app05_qa
       POSTGRES_USER: app05_qa
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 tools/scripts/dev.py init first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       TZ: UTC
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -15,7 +27,6 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    # No host database port; application containers use db:5432.
 
   mqtt:
     image: eclipse-mosquitto:2.0.22
@@ -29,6 +40,85 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  migrate:
+    build: *backend-build
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    build: *backend-build
+    command: ["python", "-m", "app.seed"]
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    profiles: ["tools"]
+    restart: "no"
+
+  backend:
+    build: *backend-build
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 30s
+
+  worker:
+    build: *backend-build
+    command: ["python", "-m", "worker.consumer"]
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mqtt:
+        condition: service_healthy
+    restart: unless-stopped
+
+  simulator:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.simulator
+    environment:
+      MQTT_HOST: mqtt
+      MQTT_PORT: "1883"
+      SIM_SEED: ${SIM_SEED:-1}
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    profiles: ["tools"]
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+      args:
+        VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1/ || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
 
 volumes:
   postgres_data:

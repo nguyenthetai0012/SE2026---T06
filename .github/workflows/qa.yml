@@ -69,6 +69,20 @@ jobs:
       - run: python3 tools/scripts/dev.py config
       - run: python3 tools/scripts/dev.py up
       - run: python3 tools/scripts/dev.py smoke
+      - name: Seed registry and publish one Simulator cycle
+        run: |
+          python3 tools/scripts/dev.py seed
+          python3 tools/scripts/dev.py simulator --mode normal --cycles 1
+      - name: Verify Simulator data through the Nginx API
+        run: python3 tools/scripts/verify_data_flow.py
+      - name: Live MQTT tests against the Compose worker
+        env:
+          QA_MQTT_WORKER_READY: '1'
+        run: python3 -m unittest discover -s tests/integration -p test_live_mqtt.py -v
+      - if: failure()
+        run: >-
+          docker compose --project-name app05-ngoc-qa --env-file .env
+          -f infrastructure/docker/compose.yml logs --tail 100
       - if: always()
         run: python3 tools/scripts/dev.py down
 
