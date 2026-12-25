@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { HttpDashboardRepository } from '../api/httpRepository'
+import { formatDateTime } from '../api/format'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OverviewPage } from '../features/overview/OverviewPage'
 import { DevicesPage } from '../features/devices/DevicesPage'
@@ -18,24 +20,24 @@ describe('polling on dashboard screens', () => {
     expect(page.items).toHaveLength(0)
   })
 
-  it('polls overview with a fixed range and applies a new 24-hour range on request', async () => {
-    const repository = new MockDashboardRepository(dashboardFixture)
-    const page = await repository.getSummary({ range: repository.getDefaultSummaryRange() })
-    const get = vi.spyOn(repository, 'getSummary').mockResolvedValue(page)
+  it('moves the overview window to the latest 24 hours on every poll', async () => {
+    const repository = new HttpDashboardRepository('http://api.test', async (input) => {
+      const url = new URL(String(input))
+      return Response.json({
+        data: [],
+        meta: { generated_at: url.searchParams.get('end'), start: url.searchParams.get('start'), end: url.searchParams.get('end'), next_cursor: null },
+      })
+    })
+    const get = vi.spyOn(repository, 'getSummary')
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'))
     const { unmount } = render(<OverviewPage repository={repository} />)
     await act(async () => {})
-    const initialRange = repository.getDefaultSummaryRange()
-    expect(get).toHaveBeenCalledWith({ range: initialRange })
+    expect(get).toHaveBeenLastCalledWith({ range: { start: '2026-12-19T12:00:00.000Z', end: '2026-12-20T12:00:00.000Z' } })
     await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
     expect(get).toHaveBeenCalledTimes(2)
-    expect(get).toHaveBeenLastCalledWith({ range: initialRange })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '24 giờ gần nhất' })) })
-    const range = { start: '2026-12-19T12:00:15.000Z', end: '2026-12-20T12:00:15.000Z' }
-    expect(get).toHaveBeenLastCalledWith({ range })
-    await act(async () => { await vi.advanceTimersByTimeAsync(15000) })
-    expect(get).toHaveBeenLastCalledWith({ range })
+    expect(get).toHaveBeenLastCalledWith({ range: { start: '2026-12-19T12:00:15.000Z', end: '2026-12-20T12:00:15.000Z' } })
+    expect(screen.getByTestId('summary-range')).toHaveTextContent(formatDateTime('2026-12-20T12:00:15.000Z'))
     unmount()
   })
 

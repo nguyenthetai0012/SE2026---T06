@@ -191,8 +191,8 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 <h3>UC-01 · Xem điện năng theo tòa nhà</h3>
 <p><b>Điều kiện và tác nhân.</b> Người theo dõi mở Tổng quan. Danh mục có BLD-A và BLD-B.</p>
 <ol><li>Ghi nhận một khoảng 24 giờ tại thời điểm mở màn hình. Gửi hai mốc UTC tới API tổng quan.</li>
-<li>Hiện từng tòa nhà với kWh, khoảng tính, độ phủ và nhãn dữ liệu cũ. Giữ khoảng này qua các lần tự cập nhật.</li>
-<li>Chọn “24 giờ gần nhất” để lấy khoảng mới, hoặc chọn BLD-A để mở danh sách thiết bị tương ứng.</li>
+<li>Hiện từng tòa nhà với kWh, khoảng tính, độ phủ và nhãn dữ liệu cũ. Mỗi lần tự cập nhật lấy lại 24 giờ tính tới thời điểm đó.</li>
+<li>Chọn BLD-A để mở danh sách thiết bị tương ứng.</li>
 </ol>
 <table><colgroup><col style="width:31%"><col style="width:69%"></colgroup><tr><th>Tình huống khác</th><th>Phản hồi mong đợi</th></tr>
 <tr><td>Chưa có khoảng đo</td><td>Hiện “Chưa có dữ liệu”. Nếu đo được giá trị 0, hiển thị 0 kWh.</td></tr>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import type { DashboardRepository } from '../../api/repository'
 import type { TimeRange } from '../../api/models'
 import { formatDateTime, formatNumber } from '../../api/format'
@@ -13,20 +13,18 @@ function formatCoverage(ratio: number): string {
 }
 
 export function OverviewPage({ repository }: { repository: DashboardRepository }) {
-  const [range, setRange] = useState(() => repository.getDefaultSummaryRange())
-  const load = useCallback(() => repository.getSummary({ range }), [repository, range])
-  const query = useDashboardQuery(`summary:${range.start}:${range.end}`, load, 15000)
+  // Mỗi lần tải (kể cả polling và thử lại) lấy lại khoảng 24 giờ tính tới thời điểm đó.
+  const load = useCallback(() => repository.getSummary({ range: repository.getDefaultSummaryRange() }), [repository])
+  const query = useDashboardQuery('summary:last-24h', load, 15000)
+  // Hiển thị khoảng của dữ liệu đang xem (giữ nguyên khi lần cập nhật sau bị lỗi).
+  const { start, end } = query.data?.meta ?? {}
 
   return (
     <section aria-labelledby="overview-title">
       <PageTitle id="overview-title" eyebrow="TỔNG QUAN KHUÔN VIÊN" title="Năng lượng theo tòa nhà" description="Số liệu và khoảng thời gian do nguồn dữ liệu trả về; giao diện không tự tính tổng." />
       <div className="summary-range-note">
         <span className="section-icon">◷</span>
-        <div><strong>Khoảng dữ liệu</strong><span>{formatDateTime(range.start)} — {formatDateTime(range.end)} · giờ Việt Nam</span></div>
-        <button type="button" className="button button-small" onClick={() => {
-          const end = new Date()
-          setRange({ start: new Date(end.getTime() - 24 * 60 * 60 * 1000).toISOString(), end: end.toISOString() })
-        }}>24 giờ gần nhất</button>
+        <div data-testid="summary-range"><strong>24 giờ gần nhất · tự cập nhật</strong>{start && end && <span>{formatDateTime(start)} — {formatDateTime(end)} · giờ Việt Nam</span>}</div>
       </div>
       <QueryPanel state={query} retry={query.retry} isEmpty={(page) => page.items.length === 0} emptyText="Không có tổng quan trong khoảng thời gian này.">
         {(page) => (
