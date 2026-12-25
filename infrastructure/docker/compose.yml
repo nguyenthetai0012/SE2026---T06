@@ -80,7 +80,18 @@ services:
   worker:
     build: *backend-build
     command: ["python", "-m", "worker.consumer"]
-    environment: *backend-environment
+    environment:
+      <<: *backend-environment
+      WORKER_HEALTH_FILE: /tmp/worker-heartbeat
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-heartbeat') > 15)"
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       migrate:
         condition: service_completed_successfully

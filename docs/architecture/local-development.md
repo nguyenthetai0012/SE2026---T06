@@ -129,7 +129,7 @@ To query readings, use a device ID returned by the device endpoint and provide v
 
 Replace the placeholders with actual values; do not assume a device ID exists before checking the registry.
 
-The readiness endpoint verifies Backend readiness, including database connectivity. It does not independently prove that the Worker is healthy or that the full ingestion pipeline is functioning.
+The readiness endpoint verifies Backend readiness, including database connectivity. It does not independently prove that the Worker is healthy or that the full ingestion pipeline is functioning. The Worker has its own Compose health check: it is healthy only while subscribed to the broker and able to write to the database (`python tools/scripts/dev.py status`).
 
 ## 6. Stop the local application stack
 
@@ -210,7 +210,7 @@ The following limitations remain:
 
 - `dev.py up` does not automatically seed registry data or start the Simulator.
 - Existing named volumes may retain database state between runs. A clean checkout alone does not guarantee an empty database.
-- The Backend readiness check verifies Backend/database readiness; it does not independently establish Worker health.
+- The Backend readiness check verifies Backend/database readiness; Worker health is reported separately by its own Compose health check.
 - The infrastructure smoke check verifies PostgreSQL and MQTT connectivity only. It does not prove successful end-to-end ingestion.
 - Browser-based Dashboard verification using data generated through the complete Compose pipeline must be recorded separately.
 - Simulator P2 deadline-boundary fix is addressed in PR #46 (ca73b6c), with regression tests covering slot expiry, late ACKs and clock guards.

@@ -8,7 +8,8 @@ Bản tin bị từ chối (invalid/conflict) vẫn được ACK và chỉ đế
 Ngoại lệ ngoài dự kiến khi xử lý bản tin (issue #53): log ERROR, đếm `unexpected_failures` rồi ACK. Đây là ngoại lệ so với
 "chỉ ACK sau commit": bản tin đó bị mất, đổi lại không chặn các thiết bị khác. Nếu chính lệnh ACK ném ngoại lệ thì không ACK
 được nữa: log, đếm rồi ngắt/nối lại như lỗi DB; bản gửi lại được chống trùng.
-Chưa có HTTP health endpoint; trạng thái hiện ghi qua log và bộ đếm `Stats`.
+Không có HTTP health endpoint. Nếu đặt WORKER_HEALTH_FILE, worker cập nhật tệp đó khi đã subscribe và DB ghi được;
+health check của Compose kiểm tuổi tệp. Bộ đếm `Stats` ghi qua log.
 """
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ import sys
 import threading
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -39,6 +42,7 @@ class Stats:
         self.db_failures = 0
         self.unexpected_failures = 0
         self.connected = False
+        self.subscribed = False
 
     def note(self, status: str, code: str | None) -> None:
         self.counts[f"{status}:{code}" if code else status] += 1
@@ -58,6 +62,19 @@ def mqtt_settings() -> dict:
         "password": os.environ.get("MQTT_PASSWORD") or None,   # không bao giờ ghi vào log
         "client_id": os.environ.get("MQTT_CLIENT_ID", "app05-worker"),
     }
+
+
+def write_heartbeat(engine, stats: Stats, path: Path) -> None:
+    """Chỉ cập nhật tệp khi đã được broker chấp nhận subscribe và DB ghi được; lỗi thì để tệp cũ đi."""
+    if not stats.subscribed:
+        return
+    try:
+        with engine.connect() as connection:
+            if connection.execute(text("SHOW transaction_read_only")).scalar_one() != "off":
+                return
+        path.touch()
+    except (SQLAlchemyError, OSError) as exc:
+        log.warning("không cập nhật được heartbeat: %s", type(exc).__name__)
 
 
 def note_unexpected(stats: Stats, exc: Exception, topic: str, action: str) -> None:
@@ -115,8 +132,16 @@ def run() -> int:
         else:
             log.error("kết nối broker thất bại: %s", reason_code)
 
+    previous_on_subscribe = getattr(client, 'on_subscribe', None)     # giữ callback đã gắn sẵn (nếu có)
+
+    def on_subscribe(c, userdata, mid, reason_codes, properties=None):
+        stats.subscribed = all(not code.is_failure for code in reason_codes)
+        if previous_on_subscribe:
+            previous_on_subscribe(c, userdata, mid, reason_codes, properties)
+
     def on_disconnect(_c, _u, _f, _rc, _p=None):
         stats.connected = False
+        stats.subscribed = False
         log.warning("mất kết nối broker")
 
     def on_message(c, _u, msg):
@@ -141,12 +166,16 @@ def run() -> int:
         retry.set()                 # chưa ACK; vòng chính ngắt rồi nối lại để broker gửi lại các bản chưa ACK
 
     client.on_connect, client.on_disconnect, client.on_message = on_connect, on_disconnect, on_message
+    client.on_subscribe = on_subscribe
+    health_file = os.environ.get("WORKER_HEALTH_FILE", "").strip()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     client.connect(cfg["host"], cfg["port"], keepalive=30)
     client.loop_start()
     try:
         while not stop.wait(1.0):
+            if health_file:
+                write_heartbeat(engine, stats, Path(health_file))
             if retry.is_set():
                 # Ngắt hẳn rồi nối lại từ luồng chính (paho dừng luồng mạng sau disconnect()).
                 client.disconnect()
