@@ -1,4 +1,6 @@
 # APP-05 Smart Campus Energy Dashboard — Kế hoạch kiểm thử
+
+> **Ghi chú 25/12:** đây là kế hoạch ban đầu. Những gì đã thực sự chạy, kết quả và giới hạn nằm ở [mvp-results.md](mvp-results.md); workflow CI nằm trong `.github/workflows/`.
 ## 1. Mục đích
 
 Tài liệu này xác định kế hoạch kiểm thử ban đầu cho hệ thống Bảng điều khiển Năng lượng Khuôn viên Thông minh APP-05 (Smart Campus Energy Dashboard). Tài liệu xác định các hạng mục kiểm thử chính, các tình huống kiểm thử, điều kiện đầu vào, kết quả mong đợi và các bước kiểm tra tích hợp liên tục (CI) được đề xuất.

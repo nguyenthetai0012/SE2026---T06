@@ -2,6 +2,8 @@
 
 Trạng thái: thiết kế theo [baseline](../decisions/mvp-baseline.md); **chưa phải runbook đã chạy thành công**. Refs #11, #12, #20, #21, #22, #26.
 
+> **Tài liệu lịch sử (ghi chú 25/12):** đây là kế hoạch lập trước khi triển khai, giữ lại để theo dõi quyết định. Tên service, cổng và lệnh bên dưới có chỗ khác bản đã làm. Cách chạy hiện hành: [hướng dẫn chạy](../architecture/local-development.md); kết quả: [mvp-results.md](../testing/mvp-results.md).
+
 ## Thứ tự ngắn nhất
 
 | Bước | Người chính | Phần làm | Điều kiện hoàn tất |

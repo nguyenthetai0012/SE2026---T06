@@ -1,6 +1,6 @@
 # APP-05 — Kết quả kiểm chứng MVP ngày 2026-12-25
 
-Người chạy: AI agent theo yêu cầu trưởng nhóm. Chưa có thành viên khác tái lập thủ công.
+Người chạy: AI agent theo yêu cầu trưởng nhóm, trừ mục ghi rõ người chạy khác.
 Số liệu là của một lần chạy trên dữ liệu mô phỏng, không phải SLA.
 
 ## Trên GitHub Actions (checkout sạch, Docker Compose)

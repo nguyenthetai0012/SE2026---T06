@@ -1,7 +1,7 @@
 # Kiến trúc MVP
 
 Trạng thái và cấu hình: [baseline](../decisions/mvp-baseline.md). Refs #2, #20, #21.
-Đây là thiết kế đề xuất hoàn chỉnh, không phải mô tả hệ thống đã chạy.
+Đây là bản thiết kế lập trước khi triển khai. Cập nhật 25/12: hệ thống đã được triển khai và chạy qua Docker Compose; khi chi tiết ở đây khác code, lấy code, [hướng dẫn chạy](local-development.md) và [kết quả kiểm chứng](../testing/mvp-results.md) làm chuẩn.
 
 ## Luồng dữ liệu
 
