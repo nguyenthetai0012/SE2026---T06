@@ -47,7 +47,7 @@ export function App({ repository: suppliedRepository }: { repository?: Dashboard
           <AppLink to="/devices/A-01/history" className={active === 'history' ? 'nav-link active' : 'nav-link'} aria-current={active === 'history' ? 'page' : undefined}><span className="nav-icon">⌁</span>Lịch sử</AppLink>
           <AppLink to="/alerts" className={active === 'alerts' ? 'nav-link active' : 'nav-link'} aria-current={active === 'alerts' ? 'page' : undefined}><span className="nav-icon">◇</span>Cảnh báo</AppLink>
         </nav>
-        <div className="sidebar-bottom"><span className="connection-dot" /><div><strong>{mode === 'mock' ? 'Chế độ minh họa' : 'Nguồn API'}</strong><small>{mode === 'mock' ? 'Không gửi dữ liệu tới Backend' : 'DTO/API đang theo đề xuất PR #27'}</small></div></div>
+        <div className="sidebar-bottom"><span className="connection-dot" /><div><strong>{mode === 'mock' ? 'Chế độ minh họa' : 'Nguồn dữ liệu'}</strong><small>{mode === 'mock' ? 'Dữ liệu mô phỏng' : 'Đọc từ API'}</small></div></div>
       </aside>
 
       <div className="main-column">
