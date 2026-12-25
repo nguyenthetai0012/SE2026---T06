@@ -11,31 +11,45 @@
 
 ## Trạng thái triển khai
 
-Thông tin kiểm tra ngày **03/12/2026**. GitHub Issues và PR là nguồn cập nhật tiến độ; nội dung trong PR chưa được coi là có trên `main`.
+Thông tin kiểm tra ngày **25/12/2026**. MVP đã có trên `main`; phần chưa kiểm chứng ghi ở cuối mục kiểm thử.
 
-| Thành phần | Trạng thái |
-| --- | --- |
-| Frontend Dashboard | Phiên bản dùng mock và CI Frontend đã vào `main` qua [PR #29](https://github.com/nguyenthetai0012/SE2026---T06/pull/29). Kết nối API và phân trang đang được review tại [PR #40](https://github.com/nguyenthetai0012/SE2026---T06/pull/40). |
-| Backend API | API đọc, database, migration và seed đã vào `main` qua [PR #30](https://github.com/nguyenthetai0012/SE2026---T06/pull/30). |
-| Worker MQTT | Đang review tại [PR #41](https://github.com/nguyenthetai0012/SE2026---T06/pull/41); thay đổi về thiết bị disabled có phụ thuộc [#49](https://github.com/nguyenthetai0012/SE2026---T06/pull/49) và [#48](https://github.com/nguyenthetai0012/SE2026---T06/pull/48). |
-| Simulator | Đang review tại [PR #46](https://github.com/nguyenthetai0012/SE2026---T06/pull/46); chưa có trên `main` tại thời điểm kiểm tra. |
-| QA và tích hợp | QA nền ở [PR #35](https://github.com/nguyenthetai0012/SE2026---T06/pull/35); [PR #47](https://github.com/nguyenthetai0012/SE2026---T06/pull/47) là nhánh thử nghiệm kết hợp các phần còn review, chưa phải phiên bản hoàn chỉnh trên `main`. |
+Luồng dữ liệu: Simulator → Mosquitto (MQTT) → Worker → PostgreSQL → API (FastAPI) → Dashboard (React, qua Nginx).
+
+| Thành phần | Trạng thái trên `main` | Vị trí |
+| --- | --- | --- |
+| Simulator | Kịch bản normal, invalid, duplicate, late, out-of-order, offline, load | `src/simulator/` |
+| Worker MQTT | Kiểm tra, chống trùng, lưu, tạo cảnh báo, health check | `src/backend/worker/` |
+| Backend API | Tổng quan tòa nhà, thiết bị, lịch sử, cảnh báo, readiness | `src/backend/app/` |
+| Dashboard | Tổng quan, Thiết bị, Lịch sử, Cảnh báo; chế độ mock và API | `src/frontend/` |
+| Docker Compose | Toàn hệ thống | `infrastructure/docker/` |
+
+## Chạy nhanh
+
+Cần Docker (Compose v2), Python 3.12, cổng 1883 và 8080 còn trống.
+
+```bash
+python tools/scripts/dev.py init
+python tools/scripts/dev.py up
+python tools/scripts/dev.py seed
+python tools/scripts/dev.py simulator --mode normal --cycles 1
+```
+
+Mở <http://localhost:8080>. Dừng bằng `python tools/scripts/dev.py down` (giữ dữ liệu). Chi tiết: [hướng dẫn môi trường local và QA](docs/architecture/local-development.md).
 
 ## Kiểm thử và giới hạn
 
-- Frontend CI trên `main` kiểm tra lint, typecheck, test và build. CI cho worker và Simulator có trên các PR tương ứng, chưa mặc định là workflow trên `main`.
-- Trên nhánh tích hợp #47, [QA run #13](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/47069474894) tại `32e6d68` đạt 133 test Backend, bao gồm Simulator → Mosquitto → worker → PostgreSQL → API qua FastAPI TestClient. Đây là bằng chứng cho tổ hợp code của run đó.
-- Chưa xác nhận toàn luồng qua HTTP server thật và Dashboard bằng dữ liệu MQTT; chế độ offline qua worker, load test và tái lập toàn hệ thống từ môi trường sạch vẫn cần hoàn thiện. Theo dõi [Issue #39](https://github.com/nguyenthetai0012/SE2026---T06/issues/39) và [Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22).
-- Workflow AI review không thay thế kiểm thử hoặc review của thành viên.
+- CI trên `main`: tài liệu và fixture, Backend, Worker, Simulator, Frontend, và luồng dữ liệu thật qua Docker Compose.
+- Số liệu cụ thể (offline/hồi phục, load, độ trễ, kiểm trên trình duyệt): [kết quả kiểm chứng MVP](docs/testing/mvp-results.md).
+- Chưa có thành viên khác tự tái lập toàn hệ thống theo runbook ([Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22)).
+- Baseline MVP mới được xác nhận một phần.
+- Ngoài phạm vi: xác thực người dùng, TLS/LAN, xác nhận cảnh báo, triển khai production. Broker cho phép anonymous, chỉ dùng demo nội bộ.
 
-## Tài liệu và cách chạy
+## Tài liệu
 
+- [Kiến trúc](docs/architecture/mvp-system.md).
 - [Baseline MVP và trạng thái quyết định](docs/decisions/mvp-baseline.md).
-- [MQTT contract](docs/contracts/mvp-mqtt.md) và [OpenAPI](docs/contracts/mvp-openapi.json).
-- [Hướng dẫn môi trường local và QA](docs/architecture/local-development.md).
+- [MQTT contract](docs/contracts/mvp-mqtt.md), [API](docs/contracts/mvp-api.md) và [OpenAPI](docs/contracts/mvp-openapi.json).
 - [Kế hoạch triển khai MVP](docs/tasks/mvp-implementation.md).
-
-Làm theo hướng dẫn tương ứng với **nhánh đang sử dụng**. Các thành phần chưa merge có thể chưa có trong checkout `main`; không coi test trên nhánh tích hợp là bằng chứng toàn bộ hệ thống đã chạy trên `main`.
 
 ## Phân công
 
