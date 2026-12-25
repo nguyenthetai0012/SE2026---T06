@@ -52,7 +52,7 @@ Job `PostgreSQL and MQTT smoke` của `qa.yml` chạy thêm hai bước:
 - `tests/e2e/frontend/compose-smoke.mjs`: Chrome mở Dashboard của container Nginx (cổng 8080): tổng quan, lọc thiết bị, lịch sử có bản ghi (mở thẳng URL con), cảnh báo.
 - Dừng broker, chờ container Worker chuyển `unhealthy`; bật lại, chờ về `healthy`.
 
-Kết quả của mỗi lần chạy xem trong log CI.
+Lần chạy đầu (25/12, PR #70): Dashboard đạt; Worker `unhealthy` khoảng 72 giây sau khi dừng broker và về `healthy` khoảng 61 giây sau khi bật lại broker.
 
 ## Chưa kiểm chứng / ngoài phạm vi
 
