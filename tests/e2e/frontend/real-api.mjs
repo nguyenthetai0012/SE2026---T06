@@ -24,7 +24,7 @@ async function main() {
     await page.goto('http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('summary-BLD-A').waitFor()
     await page.getByTestId('summary-BLD-B').waitFor()
-    assert.equal(await page.getByText('Nguồn API', { exact: true }).count(), 1)
+    assert.equal(await page.getByText('Nguồn dữ liệu', { exact: true }).count(), 1)
 
     await page.goto('http://127.0.0.1:5173/devices', { waitUntil: 'domcontentloaded' })
     await page.getByTestId('device-A-01').waitFor()
