@@ -40,7 +40,7 @@ Mở <http://localhost:8080>. Dừng bằng `python tools/scripts/dev.py down` (
 
 - CI trên `main`: tài liệu và fixture, Backend, Worker, Simulator, Frontend, và luồng dữ liệu thật qua Docker Compose.
 - Số liệu cụ thể (offline/hồi phục, load, độ trễ, kiểm trên trình duyệt): [kết quả kiểm chứng MVP](docs/testing/mvp-results.md).
-- Chưa có thành viên khác tự tái lập toàn hệ thống theo runbook ([Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22)).
+- Mới có một lượt tái lập thủ công trên máy Windows ([Issue #22](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574)); chưa thử trên nhiều loại máy.
 - Mỗi thành viên đã rà phần mình ở mức thiết kế; [baseline](docs/decisions/mvp-baseline.md) chưa được chốt Accepted đầy đủ.
 - Ngoài phạm vi: xác thực người dùng, TLS/LAN, xác nhận cảnh báo, triển khai production. Broker cho phép anonymous, chỉ dùng demo nội bộ.
 

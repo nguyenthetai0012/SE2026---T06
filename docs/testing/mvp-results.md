@@ -65,9 +65,12 @@ Workflow `Acceptance (Compose)` (`acceptance.yml`, chạy tay được trong tab
 
 Đây là lượt tự động, không thay cho việc một thành viên tự làm theo runbook (#22).
 
+## Tái lập trên máy của thành viên
+
+Ngày 25/12, Tài clone mới `main` 19c6c04 và chạy trên Windows 11 (Docker Desktop, `MQTT_PORT=1884`, có AI hướng dẫn): 26 readings, A-02 offline rồi hoạt động lại. [Chi tiết và giới hạn](https://github.com/nguyenthetai0012/SE2026---T06/issues/22#issuecomment-8063683574).
+
 ## Chưa kiểm chứng / ngoài phạm vi
 
-- Thành viên khác tự làm theo runbook trên máy của họ (#22).
 - Chưa đo nhiều người dùng đồng thời, tài nguyên DB/Worker hay tốc độ cập nhật UI; máy đo 2 CPU.
 - Image node/nginx chưa ghim phiên bản.
 - Broker cho phép anonymous, chỉ dùng demo nội bộ. TLS/LAN (#62), giao diện sáng/tối (#63) và xác nhận cảnh báo chưa đưa vào.
