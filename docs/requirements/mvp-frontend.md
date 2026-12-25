@@ -27,7 +27,7 @@ Initial loading có thông báo và không hiển thị empty sớm. 200 [] = em
 Refresh thất bại khi có dữ liệu cũ: giữ dữ liệu, hiện lỗi cập nhật và thời điểm lấy thành công, không đánh dấu dữ liệu mới.
 Polling mỗi15s khi tab visible cho summary/devices/alerts trang đầu; không gọi chồng request; pause khi hidden/unmount.
 History dùng nút refresh để không phá phân trang; refresh tải lại từ đầu.
-Summary polling giữ range cố định; nút “24 giờ gần nhất” tạo range mới, không đổi range âm thầm.
+Summary lấy lại khoảng 24 giờ gần nhất ở mỗi lần tải (polling và thử lại); UI hiển thị khoảng của dữ liệu đang xem, cập nhật lỗi thì giữ khoảng cũ cùng dữ liệu cũ.
 Alerts refresh reset danh sách về trang đầu để tránh trộn cursor cũ.
 
 ## Thư mục và adapter

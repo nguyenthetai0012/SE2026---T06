@@ -24,7 +24,7 @@ Chế độ mặc định là mock. Khi Backend triển khai API theo contract �
 
 Trong Vite development, có thể thêm `?demo=empty`, `?demo=error-once`, `?demo=error-refresh`, `?demo=delayed`, `?demo=zero` hoặc `?demo=null-energy` vào URL để xem các trạng thái mock. Các lựa chọn này chỉ tạo response cục bộ, không gửi dữ liệu giả tới Backend.
 
-Mock tổng quan dùng một khoảng dữ liệu cố định; khi chọn “24 giờ gần nhất” khác khoảng này, mock trả rỗng thay vì gán số liệu cũ cho khoảng mới. Ở chế độ API, nút gửi khoảng 24 giờ kết thúc tại thời điểm bấm.
+Mock tổng quan dùng một khoảng dữ liệu cố định; truy vấn khoảng khác thì mock trả rỗng thay vì gán số liệu cũ cho khoảng mới. Ở chế độ API, mỗi lần tải (tự cập nhật 15 giây) gửi khoảng 24 giờ kết thúc tại thời điểm đó.
 
 ## Kiểm tra
 
