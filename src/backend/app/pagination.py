@@ -27,7 +27,7 @@ def decode(cursor: str, sig: str, parts: int) -> list[str]:
         if not isinstance(obj, dict) or obj.get("v") != 1 or obj.get("s") != sig:
             raise ValueError
         key = obj["k"]
-        if not isinstance(key, list) or len(key) != parts or not all(isinstance(x, str) and 0 < len(x) <= 80 for x in key):
+        if not isinstance(key, list) or len(key) != parts or not all(isinstance(x, str) and 0 < len(x) <= 80 and x.isprintable() for x in key):
             raise ValueError
         return key
     except (ValueError, KeyError, TypeError):

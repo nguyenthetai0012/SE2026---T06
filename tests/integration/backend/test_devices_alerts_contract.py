@@ -1,6 +1,8 @@
 """GET /devices, /devices/{id}/readings, /alerts, /health/ready."""
 from __future__ import annotations
 
+import base64
+import json
 from datetime import timedelta
 
 import pytest
@@ -176,3 +178,14 @@ def test_alert_threshold_equal_does_not_alert(client, db):
 def test_health_ready_ok(client):
     r = client.get("/api/v1/health/ready")
     assert r.status_code == 200 and r.json()["data"] == {"status": "ready"}
+
+
+@pytest.mark.parametrize("bad", ["A\x00", "\ud800"])
+def test_cursor_with_unprintable_key_is_rejected_not_500(client, db, bad):
+    cursor = client.get("/api/v1/devices?limit=1").json()["meta"]["next_cursor"]
+    obj = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    obj["k"] = [bad]
+    forged = base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
+    r = client.get(f"/api/v1/devices?limit=1&cursor={forged}")
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["code"] == "INVALID_CURSOR"
