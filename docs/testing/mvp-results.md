@@ -54,6 +54,17 @@ Job `PostgreSQL and MQTT smoke` của `qa.yml` chạy thêm hai bước:
 
 Lần chạy đầu (25/12, PR #70): Dashboard đạt; Worker `unhealthy` khoảng 72 giây sau khi dừng broker và về `healthy` khoảng 61 giây sau khi bật lại broker.
 
+## Nghiệm thu tự động trên Compose
+
+Workflow `Acceptance (Compose)` (`acceptance.yml`, chạy tay được trong tab Actions) chạy `tests/e2e/frontend/acceptance.mjs` trên checkout sạch của GitHub Actions. [Lượt ngày 25/12](https://github.com/nguyenthetai0012/SE2026---T06/actions/runs/51755528352) (commit 7a3415e, seed 42) đạt:
+
+- Normal 1 chu kỳ: 6 readings. Sau đó offline 5 chu kỳ, tổng 20 readings.
+- Trên cùng tab Thiết bị, không tải lại: A-02 chuyển `Ngoại tuyến` rồi `Đang hoạt động` trở lại; A-01 vẫn hoạt động lúc A-02 offline.
+- DB và API khớp 20 readings (message_id, thiết bị, metric, giá trị, event_time) và 3 cảnh báo.
+- Ảnh bốn màn hình và log nằm trong artifact `acceptance-evidence` (giữ 30 ngày).
+
+Đây là lượt tự động, không thay cho việc một thành viên tự làm theo runbook (#22).
+
 ## Chưa kiểm chứng / ngoài phạm vi
 
 - Thành viên khác tự làm theo runbook trên máy của họ (#22).
