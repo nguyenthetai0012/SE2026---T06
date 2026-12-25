@@ -163,6 +163,8 @@ python tools/scripts/backend_qa.py
 
 The runner requires Docker Compose, builds the QA image directly from `infrastructure/docker/Dockerfile.backend-qa`, then runs the `backend-qa` Compose service without the `--build` option. This avoids Compose's build operation, which can fail with an additional-privileges error when the checkout is under Windows OneDrive.
 
+The QA image includes Mosquitto. The test fixture starts its own broker on loopback; the overlay requires the broker so missing Mosquitto fails the test. The runner copies both Simulator and Backend sources.
+
 It creates a disposable `app05_test` database and runs the real Backend migration, registry seed and API integration tests. The tests drop the test schema: never point them at a shared or production database.
 
 Reports go to `build/qa/`; they are local output and must not be committed.
@@ -226,7 +228,7 @@ The following table distinguishes historical component-level evidence from verif
 | MQTT broker | Verified historically | Local publish/subscribe smoke check |
 | Backend Docker QA | Verified | Run `50493093492`, revision `857d1fa`; 83 tests passed |
 | Worker | Verified by CI | Worker revision `df49edd`, Worker CI run #6; 166 tests passed |
-| Simulator | P2 fix verified in PR #46 | Commit ca73b6c; regression tests cover batch deadline boundaries, late ACKs, clock discontinuities and transport failures |
+| Simulator | Partially verified | 15 Simulator unit tests passed at `0911cc0`, including the reviewed P2 timestamp and deadline regressions |
 | Simulator live pipeline | Verified on test revision | `136625c`; live normal, invalid, duplicate, late, out-of-order and offline/recovery scenarios passed |
 | Bounded integration load | Verified on test revision | 60 messages accepted and persisted; approximately 4.65 readings/second under profiling |
 | Frontend CI | Verified by CI | Frontend CI run #62 passed |
@@ -315,7 +317,8 @@ The measured rate was collected while Python profiling was enabled. It is test e
 
 ### 12.4. Remaining verification
 
-- The live integration tests use FastAPI TestClient. A separately running HTTP server and real browser-based Dashboard flow have not yet been verified.
-- The full Backend suite of 189 tests was collected but not executed as part of this review.
-- Final QA must be repeated against the exact integrated revision after PR #47 and the agreed Worker/Simulator integration changes are incorporated. Fresh-database seed and Compose pipeline evidence are now recorded for the isolated `app05-fresh` revision.
+- QA #35, Worker #41, Simulator #46, Worker safety net #56 and the pipeline tests from #47 have merged into main.
+- The live integration tests use FastAPI TestClient. The HTTP path through Nginx is exercised separately by the Compose data-flow step in the QA workflow.
+- A real browser-based Dashboard flow with MQTT data must be recorded separately.
+- Verify the opt-in realtime offline/recovery scenario (`APP05_LIVE_OFFLINE=1`) separately in an isolated environment.
 - Issue #39 and Issue #22 should remain open until the final integrated flow and Dashboard evidence are reproducible by another team member.

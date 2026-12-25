@@ -12,7 +12,7 @@ COMPOSE = ROOT / "infrastructure/docker/compose.yml"
 PROJECT = "app05-ngoc-qa"
 
 
-def compose(*args, capture=False):
+def compose(*args, input_text=None, capture=False):
     command = [
         "docker", "compose",
         "--project-name", PROJECT,
@@ -23,6 +23,7 @@ def compose(*args, capture=False):
     return subprocess.run(
         command,
         cwd=ROOT,
+        input=input_text,
         text=True,
         capture_output=capture,
         check=True,
@@ -127,14 +128,14 @@ def main():
         compose("down")  # Deliberately retain named volumes.
     elif args.command == "seed":
         print("WARNING: seed may update building/device names and enabled flags.")
-        compose("run", "--rm", "seed")
+        compose("run", "--rm", "--build", "seed")
     elif args.command == "simulator":
         if not extra:
             parser.error(
                 "Simulator arguments required, e.g. "
                 "simulator --mode normal --cycles 1"
             )
-        compose("run", "--rm", "simulator", *extra)
+        compose("run", "--rm", "--build", "simulator", *extra)
 
 
 if __name__ == "__main__":
