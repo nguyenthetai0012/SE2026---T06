@@ -62,7 +62,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <h1>Smart Campus<br>Energy Dashboard</h1>
  <p class="deck">Yêu cầu sản phẩm, luồng dữ liệu và căn cứ kiểm chứng cho dự án APP-05.</p>
  <div class="cover-box"><strong>Bản tổng hợp phục vụ làm việc nhóm và báo cáo môn học.</strong><br>Sáu ca sử dụng, sơ đồ xử lý, mô hình dữ liệu, tiêu chí nghiệm thu và bằng chứng kiểm thử.</div>
- <div class="cover-meta"><strong>Mã đề tài</strong><span>APP-05 · IoT / Realtime</span><strong>Sản phẩm</strong><span>Dashboard web dùng dữ liệu cảm biến mô phỏng</span><strong>Nhóm</strong><span>Tài · Sương · An · Ngọc</span><strong>Ngày đối chiếu</strong><span>22/12/2026 · 18:06 (UTC+7)</span><strong>Nguồn chính</strong><span>GitHub main <b>89c23cf</b> và các PR được ghi trong tài liệu</span></div>
+ <div class="cover-meta"><strong>Mã đề tài</strong><span>APP-05 · IoT / Realtime</span><strong>Sản phẩm</strong><span>Dashboard web dùng dữ liệu cảm biến mô phỏng</span><strong>Nhóm</strong><span>Tài · Sương · An · Ngọc</span><strong>Ngày đối chiếu</strong><span>25/12/2026 · cập nhật bởi trưởng nhóm sau bàn giao</span><strong>Nguồn chính</strong><span>GitHub main <b>b829fc6</b> và các PR được ghi trong tài liệu</span></div>
  <div style="margin-top:15mm; color:#69818b; font-size:9pt">Nguồn cập nhật chính thức: github.com/nguyenthetai0012/SE2026---T06</div>
  <div class="footer"><span>APP-05 · REQUIREMENTS</span><span>01</span></div>
 </section>
@@ -78,7 +78,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 <tr><td><a href="#p16">16–18</a></td><td>C1–C3 · Mô hình dữ liệu, giao tiếp và ví dụ tính toán</td><td>Liên kết dữ liệu ra sao? Vì sao tổng quan và lịch sử có thể khác nhau?</td></tr>
 <tr><td><a href="#p19">19–20</a></td><td>Quy ước MVP và công nghệ</td><td>Nhóm dùng công cụ và cấu hình gì?</td></tr>
 <tr><td><a href="#p21">21–22</a></td><td>D1–D2 · Ca nghiệm thu</td><td>Cần thử gì ở Dashboard và toàn luồng?</td></tr>
-<tr><td><a href="#p23">23–24</a></td><td>Kiểm thử và tình trạng các PR</td><td>Đã kiểm chứng đến đâu?</td></tr>
+<tr><td><a href="#p23">23–24</a></td><td>Kiểm thử và tình trạng triển khai</td><td>Đã kiểm chứng đến đâu?</td></tr>
 <tr><td><a href="#p25">25–26</a></td><td>Demo và nguồn tham chiếu</td><td>Chạy lại và kiểm tra bằng chứng ở đâu?</td></tr>
 </table>
 <h3>Cách đọc một yêu cầu</h3>
@@ -115,7 +115,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <div class="top"><span>APP-05 / REQUIREMENTS</span><span>02 · TỔNG QUAN HỆ THỐNG</span></div>
  <div class="eyebrow">Sơ đồ khái quát</div>
  <h2>Từ cảm biến giả lập đến Dashboard</h2>
- <p class="muted">Luồng thiết kế MVP để phối hợp giữa các thành phần. Mũi tên mô tả hướng dữ liệu; không khẳng định toàn bộ các PR đã vào main.</p>
+ <p class="muted">Luồng thiết kế MVP để phối hợp giữa các thành phần. Mũi tên mô tả hướng dữ liệu; mức độ đã kiểm chứng xem trang 24.</p>
  <svg class="diagram" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simulator đến MQTT broker, Worker, database, API và Dashboard">
   <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#15958e"/></marker></defs>
   <g fill="#f1f9f7" stroke="#91c9c1" stroke-width="2">
@@ -407,7 +407,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <tr><td><strong>Lịch sử</strong></td><td>Thời điểm đo, giá trị, đơn vị; nhãn dữ liệu trễ / sai thứ tự khi nguồn cung cấp.</td><td>Lọc metric và thời gian, duyệt các trang kết quả.</td></tr>
  <tr><td><strong>Cảnh báo</strong></td><td>Thiết bị/tòa nhà, giá trị và thông tin cảnh báo do Backend trả về.</td><td>Lọc; mở lịch sử thiết bị liên quan.</td></tr>
  </tbody></table>
- <div class="notice"><strong>Thống nhất giao diện:</strong> Tài đã chốt lịch sử dùng “Trang trước / Trang tiếp” cho MVP tại review #40. Một tài liệu trên main còn mô tả “tải thêm”; bản cập nhật nằm trong PR #40 chưa merge, cần đồng bộ khi PR được xử lý.</div>
+ <div class="notice"><strong>Thống nhất giao diện:</strong> Tài đã chốt lịch sử dùng “Trang trước / Trang tiếp” cho MVP tại review #40. PR #40 đã merge; Dashboard trên main phân trang theo cursor.</div>
  <div class="footer"><span>Đối chiếu FLOW-01…05 trong dashboard.md</span><span>14</span></div>
 </section>
 
@@ -585,6 +585,7 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 <tr><td>offline</td><td>Cho A-02 ngừng gửi ít nhất ba chu kỳ sau lần nhận hợp lệ, sau đó gửi lại.</td><td>A-02 chuyển offline rồi online. Kiểm tra các thiết bị khác vẫn đang gửi và quan sát độ cũ riêng.</td></tr>
 <tr><td>load</td><td>Chốt số thiết bị, tốc độ, số chu kỳ và seed trước lượt chạy hữu hạn.</td><td>Đối chiếu số bản tin hợp lệ duy nhất với DB, số cảnh báo và kết quả API. Ghi sai lệch và thời gian xử lý.</td></tr>
 </table>
+<p class="tiny muted">Phần dưới là kết quả lịch sử của bản thử riêng; kết quả trên main ngày 25/12 nằm trong docs/testing/mvp-results.md.</p>
 <h3>Kết quả thử riêng trên #58 · 071e6cc</h3>
 <p>Lượt tải nhỏ ghi nhận 60/60 phép đo và 6/6 cảnh báo. Thử ngừng và phát lại A-02 đã quan sát được quá trình mất tín hiệu và phục hồi. Dữ liệu dùng thời điểm lịch sử nên kết quả này không chứng minh độ mới của bản Simulator đã sửa.</p>
 <div class="notice">Khi nghiệm thu lại, ghi SHA của từng thành phần. Chạy cả HTTP thật và trình duyệt. Kết quả qua TestClient chỉ xác nhận lớp ứng dụng API trong tiến trình kiểm thử.</div>
@@ -613,18 +614,18 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
 
 <section id="p24" class="page">
  <div class="top"><span>APP-05 / REQUIREMENTS</span><span>09 · TRẠNG THÁI ĐỐI CHIẾU</span></div>
- <div class="eyebrow">Snapshot 22/12/2026 · 18:06 UTC+7</div>
+ <div class="eyebrow">Snapshot 25/12/2026 · main b829fc6</div>
  <h2>Đã có gì, còn gì cần hoàn thiện?</h2>
  <table class="smalltable"><colgroup><col style="width:25%"><col style="width:50%"><col style="width:25%"></colgroup><thead><tr><th>Phần</th><th>Bằng chứng / trạng thái</th><th>Nguồn</th></tr>
 </thead><tbody>
- <tr><td>Frontend nền</td><td>Dashboard mock và CI nền đã vào main; kết nối API / phân trang ở PR mở.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/29">#29 merged</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/40">#40 open</a></td></tr>
- <tr><td>Backend API</td><td>Schema, migration, seed và API đọc đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/30">#30 merged</a></td></tr>
- <tr><td>Worker MQTT</td><td>Worker và Worker CI đã vào main qua 15c60a2. Có kiểm thử biên giá trị tại 8f096bc.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/41">#41 · 8f096bc</a></td></tr>
- <tr><td>Simulator</td><td>Simulator và Simulator CI đã vào main qua 89c23cf, gồm bản sửa thời điểm phát và giới hạn thời gian từng đợt.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/46">#46 · 67a1b43</a></td></tr>
- <tr><td>Tích hợp / Compose</td><td>PR #47 vẫn là bản nháp tại 0911cc0. Compose đầy đủ đang hoàn thiện. PR #57 còn thiếu Worker / Simulator.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/57">#57</a></td></tr>
- <tr><td>Bản thử riêng</td><td>Đã quan sát MQTT đến Dashboard, dữ liệu trễ / sai thứ tự, offline / phục hồi và load nhỏ trên tổ hợp riêng; không thay thế nghiệm thu bản cuối.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/58">#58 · 071e6cc</a></td></tr>
+ <tr><td>Dashboard</td><td>Bốn màn hình, chế độ mock/API, phân trang đã vào main. Đã xem trên trình duyệt với dữ liệu qua MQTT.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/29">#29</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/40">#40</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/65">#65</a></td></tr>
+ <tr><td>Backend API</td><td>Schema, migration, seed và API đọc đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/30">#30</a></td></tr>
+ <tr><td>Worker MQTT</td><td>Kiểm tra, chống trùng, cảnh báo và health check đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/41">#41</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/56">#56</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/66">#66</a></td></tr>
+ <tr><td>Simulator</td><td>Các kịch bản normal, invalid, duplicate, late, out-of-order, offline, load đã vào main.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/46">#46</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a></td></tr>
+ <tr><td>Tích hợp / Compose</td><td>Toàn hệ thống chạy trong Docker Compose; CI kiểm dữ liệu từ Simulator qua Nginx API.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/47">#47</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/64">#64</a></td></tr>
+ <tr><td>Kết quả kiểm chứng</td><td>Một lần chạy: load 3000/3000 reading; offline và phục hồi. Chi tiết và giới hạn trong mvp-results.md.</td><td><a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/testing/mvp-results.md">mvp-results.md</a></td></tr>
  </tbody></table>
- <div class="notice warn"><strong>Chưa kết luận:</strong> toàn hệ thống trên main đã hoàn tất; load đạt ngưỡng hiệu năng; bản Simulator mới đã qua kiểm thử live toàn luồng; demo không Internet đã được diễn tập thành công.</div>
+ <div class="notice warn"><strong>Chưa kết luận:</strong> thành viên khác đã tái lập hệ thống từ máy sạch (Issue #22); load đạt ngưỡng hiệu năng; demo không Internet đã được diễn tập. Các PR tích hợp ngày 25/12 (#64–#68) do AI agent thực hiện và merge theo yêu cầu trưởng nhóm, chưa có người review độc lập.</div>
  <p class="tiny muted">Trạng thái có thể thay đổi sau thời điểm đối chiếu. GitHub là nguồn cập nhật chính; không lấy CI của một SHA làm bằng chứng cho SHA khác.</p>
  <div class="footer"><span>Snapshot · không thay thế trang PR / Issue</span><span>24</span></div>
 </section>
@@ -656,13 +657,13 @@ pre{background:#123951;color:white;padding:14px;font:13px/1.42 Consolas;border-r
  <div class="eyebrow">Nguồn truy vết</div>
  <h2>Đọc sâu và cập nhật</h2>
  <p>Nhóm dùng repository làm nguồn chính, cập nhật tài liệu nguồn qua quy trình PR khi yêu cầu hoặc quyết định thay đổi. Bản PDF này là ảnh chụp tại thời điểm đối chiếu.</p>
- <div class="ref"><b>[1] Tổng quan &amp; phân công:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/README.md">README.md tại main 89c23cf</a>; tài liệu phân công nhóm do Sương cung cấp.</div>
- <div class="ref"><b>[2] Yêu cầu Dashboard, FLOW/AC:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/requirements/dashboard.md">docs/requirements/dashboard.md</a>.</div>
- <div class="ref"><b>[3] Baseline và trạng thái duyệt:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/decisions/mvp-baseline.md">docs/decisions/mvp-baseline.md</a>; PR #54 còn draft tại thời điểm đối chiếu.</div>
- <div class="ref"><b>[4] Kiến trúc và giao diện:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/architecture/mvp-system.md">mvp-system.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/requirements/mvp-frontend.md">mvp-frontend.md</a>; xem thêm quyết định phân trang trong PR #40.</div>
- <div class="ref"><b>[5] Dữ liệu và API:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/contracts/mvp-mqtt.md">mvp-mqtt.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/contracts/mvp-api.md">mvp-api.md</a>.</div>
- <div class="ref"><b>[6] Kế hoạch / fixture test:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/testing/test_plan.md">test_plan.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/89c23cfde985dd1b57ebdcf03249f21c2a8c77b0/docs/testing/mvp-acceptance.md">mvp-acceptance.md</a>.</div>
- <div class="ref"><b>[7] Bằng chứng thử nghiệm:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/071e6ccf33abd42f8234c050c7c3c1502e32b8ff/docs/testing/mqtt-dashboard-trial.md">mqtt-dashboard-trial.md tại 071e6cc</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/pull/58">PR #58</a>. Đây là tổ hợp thử riêng.</div>
+ <div class="ref"><b>[1] Tổng quan &amp; phân công:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/README.md">README.md tại main b829fc6</a>; tài liệu phân công nhóm do Sương cung cấp.</div>
+ <div class="ref"><b>[2] Yêu cầu Dashboard, FLOW/AC:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/requirements/dashboard.md">docs/requirements/dashboard.md</a>.</div>
+ <div class="ref"><b>[3] Baseline và trạng thái duyệt:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/decisions/mvp-baseline.md">docs/decisions/mvp-baseline.md</a>; nội dung PR #54 đã vào main qua #68.</div>
+ <div class="ref"><b>[4] Kiến trúc và giao diện:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/architecture/mvp-system.md">mvp-system.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/requirements/mvp-frontend.md">mvp-frontend.md</a>; phân trang theo PR #40.</div>
+ <div class="ref"><b>[5] Dữ liệu và API:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/contracts/mvp-mqtt.md">mvp-mqtt.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/contracts/mvp-api.md">mvp-api.md</a>.</div>
+ <div class="ref"><b>[6] Kế hoạch / fixture test:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/testing/test_plan.md">test_plan.md</a> · <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/testing/mvp-acceptance.md">mvp-acceptance.md</a>.</div>
+ <div class="ref"><b>[7] Bằng chứng kiểm chứng:</b> <a href="https://github.com/nguyenthetai0012/SE2026---T06/blob/b829fc6d063c74449113f71ef1af4c29cc50ef8e/docs/testing/mvp-results.md">docs/testing/mvp-results.md</a>.</div>
  <h3>Kiểm tra trước khi nộp</h3>
  <ul><li>Đối chiếu lại trạng thái PR / CI và commit main tại ngày nộp; bổ sung link bằng chứng mới nếu có.</li>
 <li>Nhóm xác nhận các phần đang là đề xuất; rà các điểm tài liệu trên main còn mâu thuẫn hoặc lỗi thời.</li>
